@@ -1,0 +1,37 @@
+{
+  "query": "将所有内页UI、配色风格保持一致，提前是，不能私自改功能",
+  "signature": {
+    "ground": null,
+    "typeVoice": null,
+    "imageWorld": null,
+    "layoutLogic": null,
+    "colorStrategy": null,
+    "motionVoice": "still"
+  },
+  "why": {
+    "ground": "query 没给这一维的信号 —— 由你按内容定",
+    "typeVoice": "query 没给这一维的信号 —— 由你按内容定",
+    "imageWorld": "query 没给这一维的信号 —— 由你按内容定",
+    "layoutLogic": "query 没给这一维的信号 —— 由你按内容定",
+    "colorStrategy": "query 没给这一维的信号 —— 由你按内容定",
+    "motionVoice": "你指定的"
+  },
+  "open": [
+    "ground",
+    "typeVoice",
+    "imageWorld",
+    "layoutLogic",
+    "colorStrategy"
+  ],
+  "divergence": {
+    "vsRecent": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "min": 0,
+    "require": 3
+  }
+}
