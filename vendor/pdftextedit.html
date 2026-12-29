@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF文字及图片修改 · 阿锋工具箱</title>
+  <style>
+    :root {
+      --orange: #ff8a2b;
+      --orange-deep: #e85d00;
+      --text: #1f2329;
+      --muted: #8a8f99;
+      --line: #f0e7dd;
+      --bg: #fffaf5;
+      --red: #e5484d;
+      --green: #2f8f5b;
+      --purple: #ff6a00;
+      --font: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); }
+    body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font: inherit; }
+    .page { width: min(1280px, calc(100% - 32px)); margin: 0 auto; padding: 24px 0 56px; }
+    .topbar { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+    .back {
+      flex: 0 0 auto; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 13px;
+      background: #fff; color: #30343b; font-size: 26px; line-height: 1; text-decoration: none;
+      display: grid; place-items: center; box-shadow: 0 6px 18px rgba(176, 132, 78, .08);
+    }
+    .topbar h1 { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 900; letter-spacing: -.4px; }
+    .topbar p { margin: 5px 0 0; color: var(--muted); font-size: 14px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, .75fr); gap: 20px; align-items: start; }
+    .preview-card {
+      background: #fff; border: 1px solid var(--line); border-radius: 20px;
+      box-shadow: 0 14px 38px rgba(126, 83, 39, .08);
+    }
+    .settings-card { background: transparent; border: 0; box-shadow: none; }
+    .preview-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 16px 18px 10px;
+    }
+    .preview-head b { font-size: 16px; }
+    .live {
+      font-size: 11px; font-weight: 900; color: var(--orange-deep); background: #fff0e2;
+      border-radius: 999px; padding: 5px 9px;
+    }
+    .zoom-bar {
+      display: flex; align-items: center; justify-content: flex-end; gap: 9px;
+      padding: 0 18px 9px; color: var(--muted); font-size: 12px;
+    }
+    .zoom-bar input[type="range"] { width: 132px; margin: 0; }
+    .zoom-bar b {
+      min-width: 43px; text-align: right; color: var(--orange-deep);
+      font-size: 12px; font-weight: 900; cursor: pointer; user-select: none;
+    }
+    .stage {
+      position: relative; height: min(72vh, 780px); overflow: auto; margin: 0 14px;
+      border-radius: 14px; background: #fff;
+      display: block; padding: 18px;
+    }
+    .stage.is-empty { margin-left: 0; margin-right: 0; }
+    .stage.is-pannable { cursor: grab; }
+    .stage.is-panning,
+    .stage.is-panning .overlay { cursor: grabbing; user-select: none; }
+    .empty {
+      position: relative; overflow: hidden;
+      width: 100%; height: 100%; align-self: stretch; min-height: 480px; border: 1.5px dashed #efc79f; border-radius: 16px;
+      background: rgba(255,250,244,.92); display: flex; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center; padding: 24px; cursor: pointer;
+    }
+    .empty:hover, .empty.drag { border-color: var(--orange-deep); background: #fff3e6; }
+    .empty-pdf {
+      width: 54px; height: 54px; border-radius: 15px; color: #fff; background: linear-gradient(135deg,#ff9a3d,#ff6a00);
+      display: grid; place-items: center; font-weight: 900; margin-bottom: 12px;
+      box-shadow: 0 10px 22px rgba(255,106,0,.22);
+    }
+    .empty strong { font-size: 16px; margin-bottom: 6px; }
+    .empty span { color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .loading, .error-box {
+      position: absolute; inset: 18px; border-radius: 14px; display: grid; place-items: center;
+      text-align: center; padding: 24px; z-index: 20;
+    }
+    .loading { background: rgba(255,250,245,.86); color: #7a5a3a; }
+    .error-box { background: #fff0f0; color: #c93535; line-height: 1.7; }
+    [hidden] { display: none !important; }
+    .page-frame {
+      position: relative; width: 100%; max-width: 760px; margin: 0 auto;
+      container-type: inline-size; background: #fff;
+      box-shadow: 0 12px 30px rgba(60,42,28,.18);
+    }
+    #pdfCanvas { display: block; width: 100%; height: auto; }
+    .overlay { position: absolute; inset: 0; }
+    .text-hit {
+      position: absolute; border: 0; padding: 0; background: transparent; cursor: crosshair;
+      border-radius: 2px;
+    }
+    .text-hit:hover { background: rgba(255,106,0,.13); outline: 1px dashed rgba(255,106,0,.75); }
+    .edit-box {
+      position: absolute; box-sizing: border-box; cursor: move; user-select: none;
+      border: 0; border-radius: 3px; color: var(--text);
+      line-height: 1.25; white-space: pre-wrap; overflow: hidden; word-break: break-word;
+      isolation: isolate;
+    }
+    .edit-box.is-cover { background: transparent; border-color: transparent; overflow: visible; }
+    .edit-box.has-text-fx { overflow: visible; }
+    .edit-box.is-selected { outline: 2px solid var(--purple); outline-offset: 1px; }
+    .edit-box.is-cover.is-selected { border-color: transparent; outline: none; }
+    .cover-shape { position: absolute; inset: 0; background: #fff; pointer-events: none; }
+    .text-cover-layer {
+      position: absolute; left: -2px; background: #fff; pointer-events: none; z-index: 0;
+    }
+    .text-content { display: block; position: relative; z-index: 1; margin: 0; padding: 0; }
+    .resize-handle {
+      position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px;
+      border-radius: 50%; background: var(--purple); border: 2px solid #fff;
+      box-shadow: 0 2px 7px rgba(0,0,0,.25); cursor: nwse-resize; display: none;
+    }
+    .edit-box.is-selected .resize-handle { display: block; }
+    .pager {
+      display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 16px 4px;
+    }
+    .pager button {
+      width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 10px;
+      background: #fff; color: #555; cursor: pointer; font-size: 18px;
+    }
+    .pager button:disabled { opacity: .38; cursor: not-allowed; }
+    .pager span { min-width: 96px; text-align: center; font-size: 13px; font-weight: 800; color: #4b4038; }
+    .filebar {
+      margin: 10px 14px 14px; padding: 10px 12px; border: 1px solid var(--line);
+      border-radius: 13px; background: #fffdfa; display: flex; align-items: center; gap: 10px;
+    }
+    .file-badge {
+      flex: 0 0 auto; width: 36px; height: 36px; border-radius: 10px; background: #ed1c24;
+      color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 12px;
+    }
+    .file-copy { min-width: 0; flex: 1; }
+    .file-copy b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-copy span { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+    .icon-btn { width: 32px; height: 32px; border: 0; border-radius: 50%; background: #f6eee7; color: #777; font-size: 20px; cursor: pointer; }
+    .controls {
+      padding: 18px 12px 18px 18px; display: flex; flex-direction: column; gap: 16px;
+      position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto;
+      scrollbar-width: thin; scrollbar-color: #efc39b transparent;
+    }
+    .controls::-webkit-scrollbar { width: 8px; }
+    .controls::-webkit-scrollbar-track { background: transparent; }
+    .controls::-webkit-scrollbar-thumb { background: #efc39b; border-radius: 99px; }
+    .controls::-webkit-scrollbar-thumb:hover { background: #e8a86f; }
+    .settings-card h2 { margin: 0 0 4px; font-size: 18px; }
+    .sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .tool-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .layer-panel { margin-top: 14px; }
+    .layer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .layer-head b { font-size: 13.5px; }
+    .layer-head span { color: var(--muted); font-size: 12px; }
+    .layer-list { display: flex; flex-direction: column; gap: 8px; max-height: 228px; overflow: auto; padding-right: 2px; }
+    .layer-empty {
+      border: 1px dashed #eadfd4; border-radius: 12px; padding: 12px;
+      color: var(--muted); font-size: 12.5px; line-height: 1.6; background: #fffdfb;
+    }
+    .layer-item {
+      display: grid; grid-template-columns: 30px minmax(0, 1fr) 34px; align-items: center;
+      border: 1px solid #eadfd4; border-radius: 12px; background: #fffdfb; cursor: grab;
+      transition: border-color .15s, box-shadow .15s, background .15s, opacity .15s;
+    }
+    .layer-item.is-dragging { opacity: .42; cursor: grabbing; }
+    .layer-item.is-drag-over { border-color: var(--orange-deep); box-shadow: inset 0 2px 0 var(--orange-deep); }
+    .layer-item.is-active {
+      border-color: var(--purple); background: #fff7ef;
+      box-shadow: 0 0 0 2px rgba(255,106,0,.09);
+    }
+    .layer-item.is-hidden { opacity: .58; }
+    .layer-eye {
+      width: 30px; height: 38px; border: 0; background: transparent; color: #7a6a5d;
+      display: grid; place-items: center; cursor: pointer; border-radius: 10px 0 0 10px;
+    }
+    .layer-eye:hover { color: var(--orange-deep); background: #fff0e2; }
+    .layer-eye svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .layer-select {
+      min-width: 0; display: flex; align-items: center; gap: 9px; padding: 7px 10px 7px 0;
+      border: 0; background: transparent; text-align: left; color: inherit; cursor: grab;
+    }
+    .layer-type-icon {
+      flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+      font-size: 13px; font-weight: 900;
+    }
+    .layer-type-icon.text { background: #fff0e2; color: var(--orange-deep); }
+    .layer-type-icon.cover { background: #fff0e2; color: var(--orange-deep); }
+    .layer-copy { min-width: 0; flex: 1; }
+    .layer-name {
+      display: block; font-size: 13px; font-weight: 800; color: #40372f;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .layer-kind { display: block; margin-top: 1px; font-size: 11px; color: var(--muted); }
+    .layer-delete {
+      width: 28px; height: 28px; margin-right: 5px; border: 0; border-radius: 9px;
+      background: transparent; color: var(--red); font-size: 20px; line-height: 1;
+      cursor: pointer; opacity: 0; transition: opacity .15s, background .15s;
+    }
+    .layer-item:hover .layer-delete,
+    .layer-item.is-active .layer-delete,
+    .layer-delete:focus-visible { opacity: 1; }
+    .layer-delete:hover { background: #fff0f0; }
+    @media (hover: none) { .layer-delete { opacity: 1; } }
+    .secondary-btn, .primary-btn, .danger-btn {
+      min-height: 44px; border-radius: 13px; cursor: pointer; font-weight: 800; font-size: 14px;
+    }
+    .secondary-btn { border: 1px solid #f0c9a4; background: #fff7ef; color: #c85a08; }
+    .secondary-btn:hover { border-color: var(--orange-deep); background: #fff0e2; color: var(--orange-deep); }
+    .primary-btn {
+      width: 100%; border: 0; color: #fff; background: linear-gradient(135deg,#ff9a3d,#ff6a00);
+      box-shadow: 0 10px 24px rgba(255,106,0,.24);
+    }
+    .primary-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+    .danger-btn { width: 100%; border: 1px solid #ffd2d2; background: #fff1f1; color: #cf3434; }
+    .field { margin-bottom: 14px; }
+    .field > label { display: block; margin-bottom: 8px; font-size: 13.5px; font-weight: 800; }
+    .text-input, .select-input, textarea.text-input {
+      width: 100%; border: 1px solid #eadfd4; border-radius: 12px; background: #fffdfb;
+      color: var(--text); outline: none; padding: 11px 12px; font-size: 14px;
+    }
+    textarea.text-input { min-height: 82px; resize: vertical; line-height: 1.6; }
+    .text-input:focus, .select-input:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(255,106,0,.12); }
+    .range-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+    .range-head b { color: var(--purple); font-size: 13px; }
+    .font-size-box {
+      display: flex; align-items: center; gap: 3px; height: 30px; padding: 0 9px;
+      border: 1px solid #f0c9a4; border-radius: 9px; background: #fff7ef;
+    }
+    .font-size-box:focus-within { border-color: var(--orange-deep); box-shadow: 0 0 0 3px rgba(255,106,0,.12); }
+    .font-size-box input {
+      width: 42px; padding: 0; border: 0; outline: 0; background: transparent;
+      color: var(--orange-deep); font-size: 13px; font-weight: 900; text-align: right;
+      -moz-appearance: textfield; appearance: textfield;
+    }
+    .font-size-box span { color: var(--orange-deep); font-size: 12px; font-weight: 800; }
+    .font-size-box input::-webkit-outer-spin-button,
+    .font-size-box input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="range"] {
+      width: 100%; height: 6px; border-radius: 999px; outline: none;
+      -webkit-appearance: none; appearance: none; background: #f3d6bd !important;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px; border-radius: 999px; background: transparent;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin-top: -7px;
+      border: 3px solid #fff; border-radius: 50%; background: #ff6a00;
+      box-shadow: 0 2px 7px rgba(232, 93, 0, .35); cursor: pointer;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px; border-radius: 999px; background: #f3d6bd;
+    }
+    input[type="range"]::-moz-range-progress {
+      height: 6px; border-radius: 999px; background: #ff6a00;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px; height: 14px; border: 3px solid #fff; border-radius: 50%;
+      background: #ff6a00; box-shadow: 0 2px 7px rgba(232, 93, 0, .35); cursor: pointer;
+    }
+    .color-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    input[type="color"] { width: 46px; height: 38px; padding: 3px; border: 1px solid #eadfd4; border-radius: 11px; background: #fff; }
+    .pick-color-btn {
+      height: 38px; padding: 0 14px; border: 1px solid #f0c9a4; border-radius: 11px;
+      background: #fff7ef; color: #c85a08; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .pick-color-btn.active { background: linear-gradient(135deg,#ff9a3d,#ff6a00); border-color: transparent; color: #fff; }
+    #pickCoverColor {
+      height: auto; padding: 0; border: 0; background: transparent;
+      color: var(--muted); font-size: 12px; font-weight: 500;
+      text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+    }
+    #pickCoverColor:hover, #pickCoverColor.active { color: var(--orange-deep); background: transparent; }
+    .measure-font-btn { width: 100%; margin-top: 9px; }
+    .font-measure-rect {
+      position: absolute; z-index: 30; box-sizing: border-box; pointer-events: none;
+      border: 1.5px solid #ff6a00; background: rgba(255,106,0,.12);
+    }
+    .load-fonts-btn { width: 100%; margin-top: 8px; }
+    .font-style-block { margin-top: 10px; }
+    .font-style-block > label { display: block; margin-bottom: 7px; font-size: 13.5px; font-weight: 800; }
+    .font-style-line { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #4b4038; cursor: pointer; white-space: nowrap; }
+    .check-row input { accent-color: var(--orange-deep); width: 16px; height: 16px; }
+    .edit-panel { border-top: 1px dashed var(--line); padding-top: 16px; }
+    .status { min-height: 20px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+    .status.success { color: var(--green); }
+    .status.error { color: var(--red); }
+    .tip {
+      border-radius: 13px; background: #faf6f1; border: 1px solid var(--line);
+      padding: 12px 13px; color: #76685d; font-size: 12.5px; line-height: 1.75;
+    }
+    .file-input {
+      position: absolute; inset: 0; z-index: 6; width: 100%; height: 100%;
+      opacity: 0; cursor: pointer; font-size: 0;
+    }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .stage { height: 62vh; }
+      .controls { position: static; max-height: none; overflow: visible; padding-right: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <a class="back" id="backBtn" href="../index.html" aria-label="返回工具箱">‹</a>
+      <div>
+        <h1>PDF文字及图片修改</h1>
+        <p>点击可识别文字进行遮盖改写，也可手动添加文字或遮盖块，文件仅在本机处理。</p>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section class="preview-card">
+        <div class="preview-head">
+          <b>实时预览</b>
+          <span class="live">LOCAL</span>
+        </div>
+        <div class="zoom-bar" id="zoomBar" hidden>
+          <span>缩放</span>
+          <input type="range" id="zoomRange" min="50" max="300" step="5" value="100" aria-label="PDF预览缩放">
+          <b id="zoomValue" title="点击恢复适应宽度">100%</b>
+        </div>
+        <div class="stage is-empty" id="stage">
+          <div class="empty" id="drop">
+            <div class="empty-pdf">PDF</div>
+            <strong>拖入 PDF 及图片，或点击选择</strong>
+            <span>支持可复制文字 PDF；扫描件可添加遮盖块后重写</span>
+            <input class="file-input" id="fileInput" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg">
+          </div>
+          <div class="loading" id="loading" hidden>正在渲染 PDF…</div>
+          <div class="error-box" id="errorBox" hidden></div>
+          <div class="page-frame" id="frame" hidden>
+            <canvas id="pdfCanvas"></canvas>
+            <div class="overlay" id="overlay"></div>
+          </div>
+        </div>
+        <div class="pager" id="pager" hidden>
+          <button id="prevPage" type="button" aria-label="上一页">‹</button>
+          <span id="pageIndicator">1 / 1</span>
+          <button id="nextPage" type="button" aria-label="下一页">›</button>
+        </div>
+        <div class="filebar" id="fileBar" hidden>
+          <div class="file-badge">PDF</div>
+          <div class="file-copy">
+            <b id="fileName"></b>
+            <span id="fileMeta"></span>
+          </div>
+          <button class="icon-btn" id="removeFile" type="button" title="移除文件">×</button>
+        </div>
+      </section>
+
+      <aside class="controls">
+        <div class="settings-card">
+          <h2>添加内容</h2>
+          <p class="sub">先在左侧点选原文行；找不到文字层时，用遮盖块盖住扫描内容，再添加新文字。</p>
+          <div class="tool-row">
+            <button class="secondary-btn" id="addTextBtn" type="button" disabled>＋ 文字层</button>
+            <button class="secondary-btn" id="addCoverBtn" type="button" disabled>＋ 遮盖层</button>
+          </div>
+          <div class="layer-panel">
+            <div class="layer-head">
+              <b>当前页图层</b>
+              <span id="layerCount">0 层</span>
+            </div>
+            <div class="layer-list" id="layerList">
+              <div class="layer-empty">添加文字层或遮盖层后，会在这里显示；点击图层可在右侧编辑。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card edit-panel" id="editPanel" hidden>
+          <h2 id="editTitle">修改文字</h2>
+          <div id="textFields">
+            <div class="field">
+              <label for="editText">文字内容</label>
+              <textarea class="text-input" id="editText"></textarea>
+            </div>
+            <div class="field">
+              <label for="fontFamily">字体</label>
+              <select class="select-input" id="fontFamily">
+                <option value="default">默认黑体</option>
+                <option value="yahei">微软雅黑</option>
+                <option value="hei">黑体</option>
+                <option value="song">宋体</option>
+                <option value="kai">楷体</option>
+                <option value="fangsong">仿宋</option>
+                <option value="dengxian">等线</option>
+                <option value="youyuan">幼圆</option>
+                <option value="lishu">隶书</option>
+                <option value="sourcehan">思源黑体</option>
+                <option value="sourcehanserif">思源宋体</option>
+                <optgroup id="localFontGroup" label="本机字体" hidden></optgroup>
+              </select>
+              <div class="font-style-block">
+                <label for="fontWeight">字体样式</label>
+                <div class="font-style-line">
+                  <select class="select-input" id="fontWeight">
+                    <option value="200">特细</option>
+                    <option value="300">细体</option>
+                    <option value="400">常规</option>
+                    <option value="500">中等</option>
+                    <option value="700">粗体</option>
+                    <option value="900">特粗</option>
+                  </select>
+                  <label class="check-row"><input type="checkbox" id="italicStyle"><i>斜体</i></label>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <div class="range-head">
+                <label for="fontSize" style="margin:0">字号</label>
+                <div class="font-size-box">
+                  <input id="fontSizeValue" type="number" min="8" max="1200" step="1" value="42" inputmode="numeric" aria-label="手动输入字号">
+                  <span>px</span>
+                </div>
+              </div>
+              <input type="range" id="fontSize" min="8" max="300" value="42">
+            </div>
+            <div class="field">
+              <label>文字颜色</label>
+              <div class="color-row">
+                <input type="color" id="fontColor" value="#1f2329">
+                <span>可按原文颜色调整</span>
+              </div>
+            </div>
+            <div class="field">
+              <div class="range-head">
+                <label for="textDiffusion" style="margin:0">风格化扩散</label>
+                <b id="textDiffusionValue">0</b>
+              </div>
+              <input type="range" id="textDiffusion" min="0" max="20" step="0.5" value="0">
+            </div>
+            <div class="field">
+              <div class="range-head">
+                <label for="textBlur" style="margin:0">高斯模糊</label>
+                <b id="textBlurValue">0</b>
+              </div>
+              <input type="range" id="textBlur" min="0" max="20" step="0.5" value="0">
+            </div>
+          </div>
+          <div id="coverFields" hidden>
+            <div class="field">
+              <label for="coverColor">遮盖颜色</label>
+              <div class="color-row">
+                <input type="color" id="coverColor" value="#ffffff">
+                <button id="pickCoverColor" type="button">可从 PDF 吸色</button>
+              </div>
+            </div>
+            <div class="field">
+              <div class="range-head">
+                <label for="coverFeather" style="margin:0">边缘模糊</label>
+                <b id="coverFeatherValue">0</b>
+              </div>
+              <input type="range" id="coverFeather" min="0" max="30" step="1" value="0">
+            </div>
+            <p class="sub" style="margin-bottom:12px">点击吸色后，在左侧 PDF 的目标底色上点一下；适合匹配报告灰底、表格底色。</p>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <button class="primary-btn" id="exportBtn" type="button" disabled>下载</button>
+          <p class="status" id="status" style="margin:12px 2px 0">所有处理均在本机浏览器完成，不会上传文件。导出时会将整页、遮盖和文字合并为高清位图，页面尺寸不变。</p>
+          <div class="tip">提示：文字框和遮盖块可拖动；选中后可用方向键微调位置，按住 Shift 每次移动 10 个单位；拖动右下角圆点可调整宽度或遮盖区域，按 Delete 可删除当前选中块。复杂表格、旋转页面和扫描件建议逐行微调。</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var vendorUrl = new URL('./', window.location.href);
+      window.__PDF_TEXT_VENDOR_URL__ = vendorUrl.href;
+
+      function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+          var script = document.createElement('script');
+          script.src = src;
+          script.onload = resolve;
+          script.onerror = function () { reject(new Error(src)); };
+          document.body.appendChild(script);
+        });
+      }
+
+      loadScript(new URL('pdf-lib.min.js', vendorUrl).href)
+        .then(function () {
+          return loadScript(new URL('pdf.min.js?v=20261228-pdf-text-edit', vendorUrl).href);
+        })
+        .then(function () {
+          return loadScript(new URL('pdftextedit.js?v=20261229-empty-gap', vendorUrl).href);
+        })
+        .catch(function (error) {
+          var box = document.getElementById('errorBox');
+          var loading = document.getElementById('loading');
+          if (loading) loading.hidden = true;
+          if (box) {
+            box.hidden = false;
+            box.textContent = 'PDF 组件加载失败，请刷新页面后重试。' + (error && error.message ? '（' + error.message + '）' : '');
+          }
+        });
+    })();
+  </script>
+</body>
+</html>

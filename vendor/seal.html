@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公章提取 · 阿锋工具箱</title>
+<style>
+  :root{
+    --bg:#fffaf5; --card:#fff; --ink:#1f2329; --ink2:#555b66; --ink3:#8a8f99;
+    --line:#f0e6dc; --line2:#f6ede4; --red:#ff6a00; --redDark:#e85d00; --redSoft:#fff3e8;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:14px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased; padding:28px 0 56px;
+  }
+  .wrap{width:min(1080px,calc(100% - 32px));margin:0 auto}
+  .topbar{width:min(1080px,calc(100% - 32px));margin:0 auto 10px;display:flex;align-items:center;justify-content:flex-end;gap:12px}
+  .back{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border:1px solid var(--line);background:#fff;color:#30343b;font-size:26px;line-height:1;text-decoration:none;border-radius:13px;box-shadow:0 6px 18px rgba(176,132,78,.08);cursor:pointer;transition:.18s}
+  .back:hover{color:var(--orange-deep,#e85d00);border-color:rgba(255,106,0,.35);transform:translateX(-2px)}
+  .local-tip{font-size:12.5px;color:var(--ink3)}
+
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  .title-line{display:flex;align-items:center;gap:14px}
+  h1{font-size:28px;line-height:1.25;margin:0;font-weight:800;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--red)}
+  .sub{font-size:12.5px;color:var(--ink2);margin-top:3px}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11.5px;color:var(--ink2);border:1px solid var(--line);background:var(--card);
+       border-radius:999px;padding:4px 10px}
+  .tag.hot{color:var(--red);border-color:#f0cbc6;background:var(--redSoft)}
+
+  .card{background:transparent;border:0;border-radius:0;box-shadow:none}
+  .card + .card{margin-top:26px}
+  .card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;
+          padding:0 2px 12px;border-bottom:0;font-size:12.5px;color:var(--ink3)}
+  .card-h b{color:var(--ink);font-size:13px;font-weight:600}
+  .card-b{padding:0 2px}
+
+  /* 输入区 */
+  .drop{position:relative;border:2px dashed #efc79f;border-radius:16px;padding:28px 16px;text-align:center;
+        cursor:pointer;transition:.16s;background:#fffaf4}
+  .drop:hover,.drop.on{border-color:var(--red);background:var(--redSoft)}
+  .drop b{display:block;font-size:14px;margin-bottom:2px}
+  .drop span{font-size:12px;color:var(--ink3)}
+  .drop .thumbs{margin-top:0;text-align:left}
+  .drop .thumbs img{max-width:100%;max-height:180px;border-radius:12px;display:block;margin:0 auto}
+  .drop.compact{padding:12px}
+
+  .ctrls{display:grid;grid-template-columns:auto 1fr;gap:14px 18px;align-items:center;margin-top:16px}
+  .lbl{font-size:12.5px;color:var(--ink2);white-space:nowrap}
+  .color-row{display:flex;align-items:center;gap:10px}
+  input[type=color]{width:46px;height:38px;padding:3px;border:1px solid #eadfd4;
+                    border-radius:11px;background:#fff;cursor:pointer}
+  .hex{font-family:var(--mono);font-size:12px;color:var(--ink2);text-transform:uppercase}
+  .swatches{display:flex;gap:6px}
+  .sw{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.12);cursor:pointer}
+  .sw[data-on="1"]{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--red)}
+
+  .range-row{display:flex;align-items:center;gap:12px}
+  input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:22px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+    background:linear-gradient(90deg,var(--red) 0 var(--p,20%),#eadfd4 var(--p,20%) 100%)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:#fff;border:2px solid var(--red);margin-top:-6px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+  input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#eadfd4}
+  input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--red)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border:2px solid var(--red);border-radius:50%;background:#fff}
+  .val{font-family:var(--mono);font-size:12.5px;color:var(--red);min-width:42px;text-align:right}
+
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  button{font:inherit;font-size:14px;border-radius:12px;border:1px solid #eadfd4;
+         background:#fff;color:var(--ink2);padding:10px 20px;cursor:pointer;transition:.14s}
+  button:hover{border-color:#f0b978;background:#fffaf5}
+  button.primary{background:linear-gradient(135deg,#ff9a3d,#ff6a00);border-color:transparent;color:#fff;
+         font-weight:700;box-shadow:0 8px 18px rgba(255,106,0,.2)}
+  button.primary:hover:not(:disabled){background:linear-gradient(135deg,#ffa64d,#ff7514);transform:translateY(-1px)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+
+  /* 结果区双栏 */
+  .panes{display:grid;grid-template-columns:1fr;gap:14px}
+  .pane{border:0;border-radius:14px;overflow:hidden;background:transparent}
+  .pane-h{font-size:11.5px;color:var(--ink3);padding:0 2px 8px;border-bottom:0;
+          display:flex;justify-content:space-between;gap:8px;background:transparent}
+  .pane-b{min-height:230px;display:flex;align-items:center;justify-content:center;padding:10px;
+          background-image:linear-gradient(45deg,#f1e7dd 25%,transparent 25%,transparent 75%,#f1e7dd 75%),
+                           linear-gradient(45deg,#f1e7dd 25%,transparent 25%,transparent 75%,#f1e7dd 75%);
+          background-size:14px 14px;background-position:0 0,7px 7px}
+  .pane-b img{max-width:100%;max-height:320px;display:block}
+  .ph{font-size:12px;color:var(--ink3)}
+
+  .candbar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 2px 0;border-top:0;background:transparent}
+  .cand{width:64px;height:64px;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+        cursor:pointer;background:#fff;padding:2px}
+  .cand.on{border-color:var(--red);box-shadow:0 0 0 2px var(--redSoft)}
+  .cand img{width:100%;height:100%;object-fit:contain;display:block}
+
+  .dl-foot{display:flex;align-items:center;justify-content:center;gap:10px;
+           padding:22px 2px 10px;border-top:0;background:transparent}
+  .dl-sel{font-size:12px;color:var(--ink3)}
+  #dlOne{
+    min-width:240px;height:52px;padding:0 34px;border:0;border-radius:13px;
+    background:linear-gradient(135deg,#ff9a3d 0%,#ff6a00 100%);
+    color:#fff;font-size:17px;font-weight:700;letter-spacing:.04em;
+    box-shadow:0 10px 22px rgba(255,106,0,.24);
+  }
+  #dlOne:hover:not(:disabled){
+    background:linear-gradient(135deg,#ffa64d 0%,#ff7514 100%);
+    border-color:transparent;transform:translateY(-1px);
+    box-shadow:0 13px 26px rgba(255,106,0,.28);
+  }
+  #dlOne:active:not(:disabled){transform:translateY(0);box-shadow:0 7px 16px rgba(255,106,0,.22)}
+  #dlOne:disabled{opacity:.42;box-shadow:none;cursor:not-allowed}
+
+  .stats{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink3);
+         padding:8px 2px;border-top:0;background:transparent}
+  .stats b{color:var(--ink);font-family:var(--mono);font-weight:600}
+
+  .busy{display:none;align-items:center;gap:10px;padding:10px 2px;border-bottom:0;
+        font-size:12.5px;color:var(--ink2);background:transparent}
+  .spin{width:13px;height:13px;border-radius:50%;border:2px solid #f1e2d3;border-top-color:var(--red);
+        animation:sp .7s linear infinite;flex:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .hint{font-size:12px;color:var(--ink3);margin-top:12px;line-height:1.65}
+  .hint b{color:var(--red)}
+  .hint-foot{margin-top:0;padding:10px 2px 0;border-top:0;background:transparent}
+
+  footer{font-size:11.5px;color:var(--ink3);text-align:center;margin-top:20px;line-height:1.8}
+  footer code{font-family:var(--mono);background:#f1e7dd;padding:1px 4px;border-radius:3px;color:var(--ink2)}
+
+  @media (max-width:760px){
+    body{padding-top:18px}
+    .topbar,.wrap{width:min(100% - 22px,1080px)}
+    .ctrls{grid-template-columns:1fr;gap:10px}
+    .lbl{margin-bottom:-4px}
+    .panes{grid-template-columns:1fr}
+    #dlOne{width:100%;max-width:320px}
+    h1{font-size:19px}
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="local-tip">图片仅在本机浏览器处理，不会上传</span>
+</div>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="title-line">
+        <a class="back" id="backHome" href="../index.html#/" aria-label="返回工具箱" title="返回工具箱">‹</a>
+        <h1>印章提取 <em>· 容差可调</em></h1>
+      </div>
+      <div class="sub">HSV 取色 → 圆形检测遮罩裁切，全程本地浏览器处理，图片不上传</div>
+    </div>
+    <div class="tags">
+      <span class="tag hot">容差 ±<span id="tagTol">10</span></span>
+      <span class="tag">圆形检测</span>
+      <span class="tag">4×4cm · 300dpi</span>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="card-h"><b>01 / 源图与参数</b><span id="srcInfo">未选择图片</span></div>
+    <div class="card-b">
+      <div class="drop" id="drop">
+        <b>拖入图片，或点击选择</b>
+        <span>支持 PNG / JPG，建议正面拍摄的盖章页</span>
+        <div class="thumbs" id="thumb" hidden><img id="thumbImg" alt=""></div>
+        <input type="file" id="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer">
+      </div>
+
+      <div class="ctrls">
+        <div class="lbl">目标颜色</div>
+        <div class="color-row">
+          <input type="color" id="color" value="#ff0000">
+          <span class="hex" id="hex">#FF0000</span>
+          <div class="swatches" id="swatches"></div>
+        </div>
+
+        <div class="lbl">容差 <span style="color:var(--ink3)">（色相 ±）</span></div>
+        <div class="range-row">
+          <input type="range" id="tol" min="0" max="60" step="1" value="10">
+          <span class="val" id="tolVal">±10</span>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button class="primary" id="run" disabled>重新提取</button>
+        <button id="clear">清空</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><b>02 / 提取结果</b><span id="resInfo">—</span></div>
+    <div class="busy" id="busy"><i class="spin"></i><span id="busyTxt">处理中…</span></div>
+    <div class="card-b" style="padding:0">
+      <div class="panes" style="padding:14px">
+        <div class="pane">
+          <div class="pane-h"><span>圆裁切预览</span></div>
+          <div class="pane-b" id="panePick"><span class="ph">提取后显示</span></div>
+        </div>
+      </div>
+      <div class="candbar" id="candBar" hidden></div>
+      <div class="hint hint-foot">原方案把色相容差固定为 ±10；这里改成滑杆，容差越大抓到的杂色越多、越小越干净，图中偏暗或偏浅的章印可适当加大。输出 472×472px 透明 PNG（4×4cm @300dpi，内嵌分辨率信息）。</div>
+      <div class="dl-foot">
+        <button class="primary" id="dlOne" disabled>下载</button>
+        <span class="dl-sel" id="dlSel"></span>
+      </div>
+    </div>
+    <div class="stats">
+      <span>匹配像素 <b id="stPix">0</b></span>
+      <span>占比 <b id="stPct">0%</b></span>
+      <span>检测到圆 <b id="stCirc">0</b></span>
+      <span>耗时 <b id="stMs">0</b> ms</span>
+    </div>
+  </section>
+
+  <footer>
+    取色用 OpenCV <code>inRange</code>（HSV，S/V 下限 50），高斯模糊后 <code>HoughCircles</code> 检测圆形印章并做圆形遮罩裁切；<br>
+    输出 472×472px 透明 PNG（4×4cm @300dpi），并在 PNG 内写入 300dpi 分辨率信息。
+  </footer>
+</div>
+
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var CV_URL = 'https://fastly.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.2/dist/opencv.js';
+
+  var dropEl=$('#drop'), thumbEl=$('#thumb'), thumbImg=$('#thumbImg'), fileEl=$('#file'),
+      colorEl=$('#color'), hexEl=$('#hex'), swEl=$('#swatches'),
+      tolEl=$('#tol'), tolVal=$('#tolVal'), tagTol=$('#tagTol'),
+      runBtn=$('#run'), dlOneBtn=$('#dlOne'), clearBtn=$('#clear'),
+      busyEl=$('#busy'), busyTxt=$('#busyTxt'),
+      panePick=$('#panePick'), candBar=$('#candBar'),
+      srcInfo=$('#srcInfo'), resInfo=$('#resInfo'), dlSel=$('#dlSel'),
+      stPix=$('#stPix'), stPct=$('#stPct'), stCirc=$('#stCirc'), stMs=$('#stMs');
+
+  // 4×4cm @300dpi：4/2.54×300 ≈ 472px
+  var OUT_PX = 472, OUT_DPI = 300;
+
+  var state = { img:null, canvas:null, cands:[], sel:0, busy:false, cvP:null };
+
+  /* ---------- 色板快捷 ---------- */
+  ['#ff0000','#d81e06','#c8352a','#9b1c14','#e04a3f','#8e2c22'].forEach(function(c){
+    var d=document.createElement('i');
+    d.className='sw'; d.style.background=c; d.dataset.color=c; d.dataset.on='0';
+    d.onclick=function(){ colorEl.value=c; onColor(); };
+    swEl.appendChild(d);
+  });
+
+  /* ---------- OpenCV 懒加载（带进度） ---------- */
+  function loadCV(){
+    if(state.cvP) return state.cvP;
+    state.cvP = new Promise(function(res, rej){
+      if(window.cv && typeof window.cv.Mat === 'function') return res(true);
+      showBusy('正在加载 OpenCV.js（首次约 10MB）…');
+      fetch(CV_URL).then(function(r){
+        if(!r.ok) throw new Error('OpenCV 下载失败（'+r.status+'）');
+        var total = +r.headers.get('content-length') || 0, got = 0;
+        var reader = r.body.getReader(), chunks = [];
+        function pump(){
+          return reader.read().then(function(res2){
+            if(res2.done) return;
+            chunks.push(res2.value); got += res2.value.length;
+            if(total) busyTxt.textContent = '正在加载 OpenCV.js ' + Math.min(100, Math.round(got/total*100)) + '%';
+            else busyTxt.textContent = '正在加载 OpenCV.js …';
+            return pump();
+          });
+        }
+        return pump().then(function(){
+          var blob = new Blob(chunks, {type:'text/javascript'});
+          var url = URL.createObjectURL(blob);
+          return new Promise(function(ok, no){
+            var sc = document.createElement('script');
+            sc.src = url;
+            sc.onload = function(){ ok(true); };
+            sc.onerror = function(){ no(new Error('OpenCV 脚本执行失败')); };
+            document.head.appendChild(sc);
+          });
+        });
+      }).then(function(){
+        if(window.cv && typeof window.cv.Mat === 'function') return res(true);
+        var t0 = Date.now();
+        var timer = setInterval(function(){
+          if(window.cv && window.cv.Mat){ clearInterval(timer); res(true); }
+          else if(Date.now()-t0 > 90000){ clearInterval(timer); rej(new Error('OpenCV 初始化超时')); }
+        }, 120);
+      }).catch(rej);
+    });
+    return state.cvP;
+  }
+
+  function showBusy(txt){ busyEl.style.display='flex'; busyTxt.textContent = txt || '处理中…'; }
+  function hideBusy(){ busyEl.style.display='none'; }
+
+  /* ---------- HSV 映射（H:0-180, S/V:0-255） ---------- */
+  function hexToRgb(hex){
+    return [parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16)];
+  }
+  function rgb2hsv(r,g,b){
+    r/=255; g/=255; b/=255;
+    var mx=Math.max(r,g,b), mn=Math.min(r,g,b), h, s, v=mx, d=mx-mn;
+    s = mx===0 ? 0 : d/mx;
+    if(mx===mn) h=0;
+    else{
+      if(mx===r)      h=(g-b)/d + (g<b?6:0);
+      else if(mx===g) h=(b-r)/d + 2;
+      else            h=(r-g)/d + 4;
+      h/=6;
+    }
+    return [Math.round(h*180), Math.round(s*255), Math.round(v*255)];
+  }
+
+  /* ---------- 圆形遮罩裁切：在整图上按圆 1.2×半径方形裁切，圆外透明 ---------- */
+  function cropCircle(wholeMat, circle){
+    var r = circle.radius, half = r*1.2, side = Math.round(half*2);
+    var x = Math.max(0, Math.min(Math.round(circle.x-half), wholeMat.cols-side));
+    var y = Math.max(0, Math.min(Math.round(circle.y-half), wholeMat.rows-side));
+    var w = Math.min(side, wholeMat.cols), h = Math.min(side, wholeMat.rows);
+    var roi = new cv.Mat();
+    wholeMat.roi(new cv.Rect(x,y,w,h)).copyTo(roi);
+
+    var mask = new cv.Mat.zeros(roi.rows, roi.cols, cv.CV_8UC1);
+    cv.circle(mask, new cv.Point(roi.cols/2, roi.rows/2), Math.min(roi.cols,roi.rows)/2,
+              new cv.Scalar(255,255,255,255), -1);
+    var a = new cv.Mat();
+    roi.copyTo(a, mask);
+
+    var vec = new cv.MatVector(); cv.split(a, vec);
+    var alpha = vec.get(3), kept = new cv.Mat();
+    cv.bitwise_and(alpha, mask, kept);
+    vec.set(3, kept); cv.merge(vec, a);
+
+    // 沿不透明像素边缘紧裁，去掉外围透明边（不改取色/遮罩，仅裁掉空白）
+    var ad=kept.data, Wd=a.cols, Hd=a.rows;
+    var minX=Wd, minY=Hd, maxX=-1, maxY=-1;
+    for(var yy=0; yy<Hd; yy++){
+      var off=yy*Wd;
+      for(var xx=0; xx<Wd; xx++){
+        if(ad[off+xx]){
+          if(xx<minX)minX=xx; if(xx>maxX)maxX=xx;
+          if(yy<minY)minY=yy; if(yy>maxY)maxY=yy;
+        }
+      }
+    }
+    var tight=a;
+    if(maxX>=0){
+      tight=new cv.Mat();
+      a.roi(new cv.Rect(minX,minY,maxX-minX+1,maxY-minY+1)).copyTo(tight);
+    }
+
+    var c = document.createElement('canvas'); c.width=tight.cols; c.height=tight.rows;
+    cv.imshow(c, tight);
+    var url = c.toDataURL('image/png');
+
+    if(tight!==a) tight.delete();
+    alpha.delete(); kept.delete(); vec.delete(); mask.delete(); roi.delete(); a.delete();
+    return url;
+  }
+
+  function runExtract(){
+    if(!state.img || state.busy) return;
+    state.busy = true;
+    runBtn.disabled = true;
+    showBusy('正在加载 OpenCV.js…');
+    loadCV().then(function(){ doExtract(); }).catch(function(e){
+      state.busy = false; hideBusy(); runBtn.disabled = !state.img;
+      alert('OpenCV 加载失败：' + (e && e.message ? e.message : e) + '\n请检查网络后刷新重试');
+    });
+  }
+
+  function doExtract(){
+    var t0 = performance.now();
+    showBusy('正在取色并检测圆形…');
+    runBtn.disabled = true;
+
+    setTimeout(function(){
+      var src=null, rgb=null, hsv=null, lo=null, hi=null, mask=null, whole=null, gray=null, circles=null;
+      var tmp=[];
+      var step='init';
+      try{
+        var can = state.canvas;
+        step='imread'; src = cv.imread(can);
+        step='cvt1'; rgb = new cv.Mat(); cv.cvtColor(src, rgb, cv.COLOR_RGBA2RGB);
+        step='cvt2'; hsv = new cv.Mat(); cv.cvtColor(rgb, hsv, cv.COLOR_RGB2HSV);
+
+        var c = hexToRgb(colorEl.value), h0 = rgb2hsv(c[0],c[1],c[2])[0];
+        var tol = parseInt(tolEl.value,10);
+        var a = (h0 - tol + 180) % 180, b = (h0 + tol) % 180;
+        lo = new cv.Mat(hsv.rows, hsv.cols, hsv.type(), [a, 50, 50, 0]);
+        hi = new cv.Mat(hsv.rows, hsv.cols, hsv.type(), [b, 255, 255, 255]);
+        mask = new cv.Mat();
+        cv.inRange(hsv, lo, hi, mask);
+        if(a > b){                                     // 色相跨 0 时拼两段
+          var m1=new cv.Mat(), m2=new cv.Mat();
+          var l1=new cv.Mat(hsv.rows,hsv.cols,hsv.type(),[0,50,50,0]);
+          var u1=new cv.Mat(hsv.rows,hsv.cols,hsv.type(),[b,255,255,255]);
+          var l2=new cv.Mat(hsv.rows,hsv.cols,hsv.type(),[a,50,50,0]);
+          var u2=new cv.Mat(hsv.rows,hsv.cols,hsv.type(),[179,255,255,255]);
+          cv.inRange(hsv,l1,u1,m1); cv.inRange(hsv,l2,u2,m2);
+          cv.add(m1,m2,mask);
+          tmp=[m1,m2,l1,u1,l2,u2];
+        }
+
+        var matched = cv.countNonZero(mask);
+        var totalPx = mask.rows * mask.cols;
+        var pct = totalPx ? (matched/totalPx*100) : 0;
+        if(matched < 20) throw new Error('未识别到印章，请调大容差或换一张清晰的盖章页');
+
+        // 整图透明底：命中像素填目标色，其余透明
+        step='fill';
+        whole = new cv.Mat(rgb.rows, rgb.cols, cv.CV_8UC4, [0,0,0,0]);
+        var col = new cv.Mat(rgb.rows, rgb.cols, cv.CV_8UC4, [c[0],c[1],c[2],255]);
+        col.copyTo(whole, mask);
+        col.delete();
+
+        // 圆形检测
+        step='hough';
+        gray = new cv.Mat(); cv.cvtColor(whole, gray, cv.COLOR_RGBA2GRAY);
+        cv.GaussianBlur(gray, gray, new cv.Size(5,5), 2, 2);
+        circles = new cv.Mat();
+        var minR = Math.min(gray.rows, gray.cols)*0.03, maxR = Math.min(gray.rows, gray.cols)*0.5;
+        cv.HoughCircles(gray, circles, cv.HOUGH_GRADIENT, 1, gray.rows/6, 200, 50, minR, maxR);
+
+        var cands = [];
+        for(var i=0; i<circles.cols; i++){
+          cands.push({ x:circles.data32F[i*3], y:circles.data32F[i*3+1], radius:circles.data32F[i*3+2] });
+        }
+        cands.sort(function(p,q){ return q.radius - p.radius; });
+        cands = cands.slice(0,6);
+
+        var candURLs = cands.map(function(cc){ return cropCircle(whole, cc); });
+
+        state.cands = candURLs;
+        state.sel = cands.length ? 0 : -1;
+
+        render(matched, pct, Math.round(performance.now()-t0));
+
+        [src,rgb,hsv,lo,hi,mask,whole,gray,circles].forEach(function(m){ try{ m && m.delete(); }catch(e){} });
+        tmp.forEach(function(m){ try{ m && m.delete(); }catch(e){} });
+      }catch(err){
+        hideBusy();
+        resInfo.textContent='处理失败';
+        var detail = step + ' | ' + (err && (err.message || err.code || err));
+        console.error(detail, err && err.stack || '');
+        alert('处理失败：' + detail);
+        [src,rgb,hsv,lo,hi,mask,whole,gray,circles].forEach(function(m){ try{ m && m.delete(); }catch(e){} });
+      }finally{
+        state.busy=false;
+        runBtn.disabled=!state.img;
+      }
+    }, 30);
+  }
+
+  /* ---------- PNG 内嵌 pHYs：300dpi = 11811 像素/米 ---------- */
+  var CRC_TABLE=(function(){
+    var t=new Uint32Array(256);
+    for(var n=0;n<256;n++){
+      var c=n;
+      for(var k=0;k<8;k++) c = c&1 ? 0xedb88320^(c>>>1) : c>>>1;
+      t[n]=c>>>0;
+    }
+    return t;
+  })();
+  function crc32(bytes){
+    var crc=0xffffffff;
+    for(var i=0;i<bytes.length;i++) crc=CRC_TABLE[(crc^bytes[i])&0xff]^(crc>>>8);
+    return (crc^0xffffffff)>>>0;
+  }
+  function embedDPI(dataURL, dpi){
+    var b64=dataURL.split(',')[1];
+    var bin=atob(b64), arr=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+    var ppm=Math.round(dpi/0.0254);
+    var data=new Uint8Array(9), dv=new DataView(data.buffer);
+    dv.setUint32(0,ppm); dv.setUint32(4,ppm); data[8]=1;
+    var type=[112,72,89,115];
+    var crcBuf=new Uint8Array(13);
+    crcBuf.set(type,0); crcBuf.set(data,4);
+    var crc=crc32(crcBuf);
+    var chunk=new Uint8Array(21), cvv=new DataView(chunk.buffer);
+    cvv.setUint32(0,9);
+    chunk.set(type,4); chunk.set(data,8); cvv.setUint32(17,crc);
+    var out=new Uint8Array(arr.length+chunk.length);
+    out.set(arr.slice(0,33),0);
+    out.set(chunk,33); out.set(arr.slice(33),33+chunk.length);
+    return URL.createObjectURL(new Blob([out],{type:'image/png'}));
+  }
+
+  /* 把一张候选 dataURL 放到 472×472 透明画布（长边贴满、居中），返回带 DPI 的下载 URL */
+  function toOutputPNG(dataURL){
+    var im = new Image();
+    // 同步路径：候选图本就是 dataURL，浏览器已缓存；这里用 canvas 直接重绘
+    var load = new Promise(function(res){
+      im.onload = function(){
+        var sc = OUT_PX/Math.max(im.width, im.height);
+        var dw = Math.max(1, Math.round(im.width*sc)), dh = Math.max(1, Math.round(im.height*sc));
+        var cv = document.createElement('canvas'); cv.width=cv.height=OUT_PX;
+        var ctx=cv.getContext('2d');
+        ctx.drawImage(im, Math.round((OUT_PX-dw)/2), Math.round((OUT_PX-dh)/2), dw, dh);
+        res(embedDPI(cv.toDataURL('image/png'), OUT_DPI));
+      };
+      im.src = dataURL;
+    });
+    return load;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render(matched, pct, ms){
+    hideBusy();
+    var n = state.cands.length;
+    stCirc.textContent = n;
+    stPix.textContent = matched.toLocaleString();
+    stPct.textContent = (Math.round(pct*100)/100) + '%';
+    stMs.textContent = ms;
+    resInfo.textContent = '容差 ±' + tolEl.value;
+
+    if(n && state.sel>=0){
+      panePick.innerHTML = '<img src="'+state.cands[state.sel]+'" alt="印章">';
+      dlSel.textContent = n>1 ? '已选 ' + (state.sel+1) + ' / ' + n : '';
+    }else{
+      panePick.innerHTML = '<span class="ph">未检测到圆形印章，可调大容差后重试</span>';
+      dlSel.textContent = '';
+    }
+
+    // 候选缩略条
+    candBar.innerHTML = '';
+    if(n>0){
+      candBar.hidden = false;
+      state.cands.forEach(function(url, idx){
+        var b=document.createElement('button');
+        b.className='cand'+(idx===state.sel?' on':'');
+        b.innerHTML='<img src="'+url+'" alt="候选'+(idx+1)+'">';
+        b.onclick=function(){ state.sel=idx; render(matched,pct,ms); };
+        candBar.appendChild(b);
+      });
+    }else{
+      candBar.hidden = true;
+    }
+    dlOneBtn.disabled = !(n && state.sel>=0);
+  }
+
+  /* ---------- 文件读取 ---------- */
+  function handleFile(file){
+    if(!file) return;
+    if(!/^image\//.test(file.type)){ alert('请选择图片文件'); return; }
+    var img = new Image();
+    img.onload = function(){
+      var maxEdge = 1600, scale = Math.min(1, maxEdge/Math.max(img.width, img.height));
+      var w = Math.round(img.width*scale), h = Math.round(img.height*scale);
+      var cv2 = document.createElement('canvas');
+      cv2.width = w; cv2.height = h;
+      cv2.getContext('2d').drawImage(img, 0, 0, w, h);
+      state.img = img; state.canvas = cv2;
+
+      thumbImg.src = cv2.toDataURL('image/png');
+      thumbEl.hidden = false;
+      dropEl.classList.add('compact');
+      var b = dropEl.querySelector('b'), s = dropEl.querySelector('span');
+      if(b) b.textContent = '已选择图片，点击可换一张';
+      if(s) s.hidden = true;
+
+      srcInfo.textContent = file.name + ' · ' + img.width + '×' + img.height +
+                            (scale<1 ? '（处理 ' + w + '×' + h + '）' : '');
+      runBtn.disabled = false; dlOneBtn.disabled = true;
+      panePick.innerHTML = '<span class="ph">提取后显示</span>';
+      candBar.hidden = true;
+      resInfo.textContent='—'; dlSel.textContent='';
+      stPix.textContent = stCirc.textContent = stMs.textContent = '0'; stPct.textContent = '0%';
+
+      runExtract();
+    };
+    img.onerror = function(){ alert('图片读取失败，换一张试试'); };
+    img.src = URL.createObjectURL(file);
+  }
+
+  /* ---------- 事件 ---------- */
+  fileEl.onchange = function(){
+    if(fileEl.files && fileEl.files[0]) handleFile(fileEl.files[0]);
+    fileEl.value = '';
+  };
+  ['dragenter','dragover'].forEach(function(t){
+    dropEl.addEventListener(t, function(e){ e.preventDefault(); dropEl.classList.add('on'); });
+  });
+  ['dragleave','drop'].forEach(function(t){
+    dropEl.addEventListener(t, function(e){ e.preventDefault(); dropEl.classList.remove('on'); });
+  });
+  dropEl.addEventListener('drop', function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if(f) handleFile(f);
+  });
+
+  function onColor(){
+    hexEl.textContent = colorEl.value.toUpperCase();
+    Array.prototype.forEach.call(swEl.children, function(sw){
+      sw.dataset.on = sw.dataset.color.toLowerCase() === colorEl.value.toLowerCase() ? '1' : '0';
+    });
+    if(state.img) runExtract();
+  }
+  colorEl.oninput = onColor;
+
+  var rTimer = null;
+  tolEl.oninput = function(){
+    tolVal.textContent = '±' + tolEl.value;
+    tagTol.textContent = tolEl.value;
+    tolEl.style.setProperty('--p', (tolEl.value/60*100) + '%');
+    if(!state.img) return;
+    clearTimeout(rTimer);
+    rTimer = setTimeout(runExtract, 160);
+  };
+  tolEl.style.setProperty('--p', (tolEl.value/60*100) + '%');
+
+  runBtn.onclick = function(){ runExtract(); };
+
+  function save(url, name){
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  dlOneBtn.onclick = function(){
+    if(!(state.cands.length && state.sel>=0)) return;
+    toOutputPNG(state.cands[state.sel]).then(function(url){
+      save(url, '印章_4x4cm_300dpi.png');
+    });
+  };
+  clearBtn.onclick = function(){
+    state.img = state.canvas = null; state.cands=[]; state.sel=-1;
+    thumbEl.hidden = true; dropEl.classList.remove('compact');
+    var b = dropEl.querySelector('b'), s = dropEl.querySelector('span');
+    if(b) b.textContent = '拖入图片，或点击选择';
+    if(s) s.hidden = false;
+    srcInfo.textContent = '未选择图片';
+    panePick.innerHTML = '<span class="ph">提取后显示</span>';
+    candBar.hidden = true;
+    resInfo.textContent='—'; dlSel.textContent='';
+    stPix.textContent = stCirc.textContent = stMs.textContent = '0'; stPct.textContent = '0%';
+    runBtn.disabled = dlOneBtn.disabled = true;
+    hideBusy();
+  };
+
+  /* 自测入口 */
+  window.__sealReady = function(){ return loadCV(); };
+  window.__sealTest = function(canvas, hex, tol){
+    state.canvas = canvas; state.img = canvas;
+    colorEl.value = hex || '#ff0000';
+    if(tol != null) tolEl.value = tol;
+    runExtract();
+  };
+})();
+</script>
+<script>
+(function(){
+  var back=document.getElementById('backHome');
+  if(!back) return;
+  function fallbackHome(){
+    var appId=location.pathname.match(/(app_[a-z0-9]+)/i);
+    if(appId && /(^|\.)doubao\.link$/.test(location.hostname)){
+      return location.origin + '/app/' + appId[1] + '/';
+    }
+    return new URL('../index.html#/', location.href).href;
+  }
+  var home=fallbackHome();
+  try{
+    var saved=sessionStorage.getItem('afeng_home_url');
+    if(saved) home=saved;
+  }catch(e){}
+  back.href=home;
+  back.addEventListener('click',function(e){
+    e.preventDefault();
+    location.replace(home);
+  });
+})();
+</script>
+</body>
+</html>
