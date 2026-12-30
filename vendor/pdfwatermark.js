@@ -25,6 +25,9 @@
   var modeAll = $('modeAll');
   var modeCustom = $('modeCustom');
   var rangeInput = $('pageRange');
+  var rangeHint = $('rangeHint');
+  var pagePicker = $('pagePicker');
+  var pageCheckboxList = $('pageCheckboxList');
   var layoutSelect = $('layout');
   var fontSizeInput = $('fontSize');
   var fontSizeValue = $('fontSizeValue');
@@ -38,6 +41,7 @@
   var selectedFile = null;
   var pdfBytes = null;
   var pageCount = 0;
+  var selectedPageIndexes = new Set();
   var busy = false;
 
   function setStatus(message, type) {
@@ -71,9 +75,62 @@
 
   function syncRangeState() {
     rangeInput.disabled = !modeCustom.checked;
-    if (modeCustom.checked) {
-      rangeInput.focus();
+    if (pagePicker) pagePicker.hidden = !modeCustom.checked;
+  }
+
+  function getSelectedIndexes() {
+    return Array.from(selectedPageIndexes)
+      .filter(function (index) { return Number.isInteger(index) && index >= 0 && index < pageCount; })
+      .sort(function (a, b) { return a - b; });
+  }
+
+  function updatePagePickerHint() {
+    if (!rangeHint) return;
+    if (!pageCount) {
+      rangeHint.textContent = '上传 PDF 后可勾选需要加水印的页面。';
+    } else if (selectedPageIndexes.size) {
+      rangeHint.textContent = '已选 ' + selectedPageIndexes.size + ' / ' + pageCount + ' 页，仅勾选页面会添加水印。';
+    } else {
+      rangeHint.textContent = '请勾选需要加水印的页面。';
     }
+  }
+
+  function renderPagePicker() {
+    if (!pageCheckboxList) return;
+    pageCheckboxList.innerHTML = '';
+
+    var fragment = document.createDocumentFragment();
+    for (var i = 0; i < pageCount; i++) {
+      var label = document.createElement('label');
+      label.className = 'page-checkbox';
+
+      var checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.value = String(i);
+      checkbox.checked = selectedPageIndexes.has(i);
+      checkbox.setAttribute('aria-label', '第 ' + (i + 1) + ' 页');
+
+      var text = document.createElement('span');
+      text.textContent = '第' + (i + 1) + '页';
+
+      label.appendChild(checkbox);
+      label.appendChild(text);
+      fragment.appendChild(label);
+    }
+    pageCheckboxList.appendChild(fragment);
+    updatePagePickerHint();
+  }
+
+  function paintRangeFill(input) {
+    var min = Number(input.min);
+    var max = Number(input.max);
+    var value = Number(input.value);
+    if (!Number.isFinite(min)) min = 0;
+    if (!Number.isFinite(max) || max <= min) max = 100;
+    if (!Number.isFinite(value)) value = min;
+    var percent = ((value - min) / (max - min)) * 100;
+    percent = Math.max(0, Math.min(100, percent));
+    input.style.setProperty('--fill', percent + '%');
   }
 
   function formatSize(bytes) {
@@ -199,36 +256,20 @@
     return result.sort(function (a, b) { return a - b; });
   }
 
-  function resolveTargetIndexes(total) {
-    if (modeAll.checked) {
-      return Array.from({ length: total }, function (_, i) { return i; });
-    }
-    return parsePageRanges(rangeInput.value, total);
+  function getAllIndexes(total) {
+    return Array.from({ length: total }, function (_, i) { return i; });
   }
 
-  function resolvePreviewTarget(total) {
+  function resolveTargetIndexes(total) {
     if (modeAll.checked) {
-      return { indexes: resolveTargetIndexes(total) };
+      return getAllIndexes(total);
     }
 
-    var raw = rangeInput.value.trim();
-    if (!raw) {
-      return {
-        pending: true,
-        message: '请填写页码，例如 1 或 1,3,5-8',
-        indexes: [0]
-      };
+    var indexes = getSelectedIndexes().filter(function (index) { return index < total; });
+    if (!indexes.length) {
+      throw new Error('请勾选需要加水印的页面。');
     }
-
-    try {
-      return { indexes: parsePageRanges(raw, total) };
-    } catch (error) {
-      return {
-        pending: true,
-        message: error.message,
-        indexes: [0]
-      };
-    }
+    return indexes;
   }
 
   function downloadBlob(blob, filename) {
@@ -274,6 +315,8 @@
       var probe = await PDFLib.PDFDocument.load(buffer.slice(0), { ignoreEncryption: true });
       pdfBytes = buffer;
       pageCount = probe.getPageCount();
+      selectedPageIndexes = new Set(pageCount ? [0] : []);
+      renderPagePicker();
 
       fileMeta.textContent = formatSize(file.size) + ' · 共 ' + pageCount + ' 页';
       generateBtn.disabled = false;
@@ -282,6 +325,8 @@
     } catch (error) {
       pdfBytes = null;
       pageCount = 0;
+      selectedPageIndexes.clear();
+      renderPagePicker();
       generateBtn.disabled = true;
       fileMeta.textContent = formatSize(file.size) + ' · 读取失败';
 
@@ -473,13 +518,11 @@
       color: colorInput.value
     };
 
-    var target = resolvePreviewTarget(pageCount);
     return {
       text: text,
       options: options,
-      indexes: target.indexes,
-      pending: target.pending,
-      message: target.message
+      indexes: getAllIndexes(pageCount),
+      targetIndexes: modeAll.checked ? getAllIndexes(pageCount) : getSelectedIndexes()
     };
   }
 
@@ -576,25 +619,11 @@
     }
   }
 
-  function updatePager(pageIndex, pending) {
+  function updatePager(pageIndex) {
     previewPager.hidden = false;
-
-    if (pending) {
-      prevPageBtn.disabled = true;
-      nextPageBtn.disabled = true;
-      pageIndicator.textContent = rangeInput.value.trim() ? '页码无效' : '等待页码';
-      return;
-    }
-
     prevPageBtn.disabled = previewPosition <= 0;
     nextPageBtn.disabled = previewPosition >= previewIndexes.length - 1;
-
-    if (modeAll.checked) {
-      pageIndicator.textContent = (pageIndex + 1) + ' / ' + pageCount + ' 页';
-    } else {
-      pageIndicator.textContent = '第 ' + (pageIndex + 1) + ' 页 · ' +
-        (previewPosition + 1) + '/' + previewIndexes.length;
-    }
+    pageIndicator.textContent = '第 ' + (pageIndex + 1) + ' / ' + pageCount + ' 页';
   }
 
   async function renderPreview() {
@@ -606,7 +635,7 @@
     var render = getPreviewContext();
     if (render.error) {
       previewTip.textContent = '请检查水印设置';
-      pageIndicator.textContent = '页码无效';
+      pageIndicator.textContent = '预览不可用';
       prevPageBtn.disabled = true;
       nextPageBtn.disabled = true;
       previewPager.hidden = false;
@@ -614,8 +643,7 @@
       return;
     }
 
-    var rangeKey = (modeAll.checked ? 'all:' : 'custom:' + rangeInput.value.trim()) +
-      '#total=' + pageCount;
+    var rangeKey = 'browse:#total=' + pageCount;
     if (rangeKey !== previewRangeKey) {
       previewRangeKey = rangeKey;
       previewPosition = 0;
@@ -626,7 +654,7 @@
     var pageIndex = previewIndexes[previewPosition];
     var sourceKey = pdfBytes.byteLength + ':' + pageIndex;
     var token = ++previewToken;
-    updatePager(pageIndex, render.pending);
+    updatePager(pageIndex);
 
     if (previewSourceKey !== sourceKey) {
       setPreviewMode('loading');
@@ -647,7 +675,8 @@
       context.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
       context.drawImage(previewSourceCanvas, 0, 0);
 
-      if (!render.pending) {
+      var shouldDrawWatermark = modeAll.checked || render.targetIndexes.indexOf(pageIndex) !== -1;
+      if (shouldDrawWatermark) {
         var stamp = makeStamp(render.text, previewOptions);
         var image = await loadPreviewStamp(stamp);
         if (token !== previewToken) return;
@@ -661,17 +690,12 @@
       }
       previewCanvas.parentElement.scrollTop = 0;
 
-      if (render.pending) {
-        previewTip.textContent = render.message;
-        previewTip.style.color = '#c93535';
+      previewTip.style.color = '';
+      if (modeAll.checked) {
+        previewTip.textContent = '全部页面 · 第 ' + (pageIndex + 1) + ' 页';
       } else {
-        previewTip.style.color = '';
-        if (modeAll.checked) {
-          previewTip.textContent = '全部页面 · 第 ' + (pageIndex + 1) + ' 页';
-        } else {
-          previewTip.textContent = '所选范围 ' + (previewPosition + 1) + '/' +
-            previewIndexes.length + ' · 原第 ' + (pageIndex + 1) + ' 页';
-        }
+        previewTip.textContent = '指定页面 · 第 ' + (pageIndex + 1) + ' / ' + pageCount + ' 页' +
+          (shouldDrawWatermark ? '（加水印）' : '（不加水印）');
       }
       setPreviewMode('canvas');
     } catch (error) {
@@ -741,6 +765,8 @@
     selectedFile = null;
     pdfBytes = null;
     pageCount = 0;
+    selectedPageIndexes.clear();
+    renderPagePicker();
     fileInfo.hidden = true;
     generateBtn.disabled = true;
     showUploadError('');
@@ -754,6 +780,20 @@
   });
   modeCustom.addEventListener('change', function () {
     syncRangeState();
+    schedulePreview();
+  });
+  pageCheckboxList.addEventListener('change', function (event) {
+    var checkbox = event.target;
+    if (!checkbox || !checkbox.matches('input[type="checkbox"]')) return;
+
+    var pageIndex = parseInt(checkbox.value, 10);
+    if (!Number.isInteger(pageIndex)) return;
+    if (checkbox.checked) {
+      selectedPageIndexes.add(pageIndex);
+    } else {
+      selectedPageIndexes.delete(pageIndex);
+    }
+    updatePagePickerHint();
     schedulePreview();
   });
   fontSizeInput.addEventListener('input', function () {
@@ -777,6 +817,12 @@
   nextPageBtn.addEventListener('click', function () { goPreviewPage(1); });
   generateBtn.addEventListener('click', generateWatermark);
 
+  document.querySelectorAll('input[type="range"]').forEach(function (input) {
+    paintRangeFill(input);
+    input.addEventListener('input', function () { paintRangeFill(input); });
+  });
+
   resetPreview();
+  renderPagePicker();
   syncRangeState();
 })();

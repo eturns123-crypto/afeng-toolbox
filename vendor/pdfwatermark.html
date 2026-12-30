@@ -131,7 +131,53 @@
       border-color: var(--orange-deep); background: #fff3e8; color: var(--orange-deep); font-weight: 800;
     }
     .range-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
-    input[type="range"] { width: 100%; accent-color: var(--orange); }
+    .range-hint { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+    .page-picker[hidden] { display: none; }
+    .page-checkbox-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px;
+      max-height: 148px; overflow-y: auto; padding: 10px;
+      border: 1px solid #eadfd4; border-radius: 12px; background: #fffdfb;
+    }
+    .page-checkbox {
+      display: flex; align-items: center; gap: 6px; min-width: 0;
+      font-size: 12.5px; line-height: 1.3; color: #555; cursor: pointer;
+    }
+    .page-checkbox input {
+      width: 15px; height: 15px; margin: 0; flex: none; accent-color: var(--orange);
+    }
+    .page-checkbox:has(input:checked) { color: var(--orange-deep); font-weight: 700; }
+    input[type="range"] {
+      width: 100%; height: 22px; margin: 0; background: transparent;
+      -webkit-appearance: none; appearance: none; outline: none;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px; border-radius: 999px;
+      background: linear-gradient(to right,
+        var(--orange) 0,
+        var(--orange) var(--fill, 50%),
+        #fff3e8 var(--fill, 50%),
+        #fff3e8 100%);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 20px; height: 20px; margin-top: -7px;
+      border: 2px solid #fff; border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 1px 5px rgba(120, 60, 0, .28);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px; border-radius: 999px; background: #fff3e8;
+    }
+    input[type="range"]::-moz-range-progress {
+      height: 6px; border-radius: 999px; background: var(--orange);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 1px 5px rgba(120, 60, 0, .28);
+      cursor: pointer;
+    }
     .range-value {
       min-width: 52px; text-align: right; color: var(--orange-deep);
       font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;
@@ -175,7 +221,7 @@
     .preview-card {
       position: sticky; top: 18px; overflow: hidden;
       background: #fff; border: 1px solid var(--line); border-radius: 18px;
-      box-shadow: 0 12px 30px rgba(133, 88, 45, .08);
+      box-shadow: none;
     }
     .preview-head {
       display: flex; align-items: center; justify-content: space-between; gap: 14px;
@@ -276,7 +322,7 @@
       <a class="back" href="../index.html" aria-label="返回工具箱" title="返回工具箱"><img src='data:image/png;base64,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' alt=''/></a>
       <div>
         <h1>PDF文件加水印</h1>
-        <p>支持全部页面、单页或指定页码范围，一键生成新 PDF。</p>
+        <p>支持全部页面或勾选指定页面，一键生成新 PDF。</p>
       </div>
     </div>
 
@@ -375,7 +421,11 @@
                   指定页面
                 </label>
               </div>
-              <input class="text-input" id="pageRange" disabled placeholder="例如：1 或 1,3,5-8">
+              <input type="hidden" id="pageRange" value="1">
+              <div class="page-picker" id="pagePicker" hidden>
+                <div class="page-checkbox-grid" id="pageCheckboxList"></div>
+                <p class="range-hint" id="rangeHint">上传 PDF 后可勾选需要加水印的页面。</p>
+              </div>
             </div>
             <div class="field">
               <div class="range-row">
@@ -400,7 +450,7 @@
         </section>
 
         <div class="tips">
-          <b>页码填写说明：</b>单页直接填写页码，例如 <b>2</b>；不连续页面用英文逗号分隔，例如 <b>1,3,5</b>；连续范围用短横线，例如 <b>2-6</b>，也可以组合填写 <b>1,3,5-8</b>。
+          <b>使用说明：</b>“全部页面”会处理 PDF 的每一页；选择“指定页面”后，在页面列表中勾选需要加水印的页面即可。
         </div>
       </div>
     </div>
@@ -443,7 +493,7 @@
           return loadScript(new URL('pdf.min.js?v=20261228-live-preview', vendorUrl).href);
         })
         .then(function () {
-          return loadScript(new URL('pdfwatermark.js?v=20261230-range-preview', vendorUrl).href);
+          return loadScript(new URL('pdfwatermark.js?v=20261230-page-checkboxes', vendorUrl).href);
         })
         .catch(function (error) {
           var box = document.getElementById('uploadError');
