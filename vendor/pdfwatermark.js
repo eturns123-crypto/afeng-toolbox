@@ -206,6 +206,31 @@
     return parsePageRanges(rangeInput.value, total);
   }
 
+  function resolvePreviewTarget(total) {
+    if (modeAll.checked) {
+      return { indexes: resolveTargetIndexes(total) };
+    }
+
+    var raw = rangeInput.value.trim();
+    if (!raw) {
+      return {
+        pending: true,
+        message: '请填写页码，例如 1 或 1,3,5-8',
+        indexes: [0]
+      };
+    }
+
+    try {
+      return { indexes: parsePageRanges(raw, total) };
+    } catch (error) {
+      return {
+        pending: true,
+        message: error.message,
+        indexes: [0]
+      };
+    }
+  }
+
   function downloadBlob(blob, filename) {
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');
@@ -448,15 +473,14 @@
       color: colorInput.value
     };
 
-    try {
-      return {
-        text: text,
-        options: options,
-        indexes: resolveTargetIndexes(pageCount)
-      };
-    } catch (error) {
-      return { error: error.message };
-    }
+    var target = resolvePreviewTarget(pageCount);
+    return {
+      text: text,
+      options: options,
+      indexes: target.indexes,
+      pending: target.pending,
+      message: target.message
+    };
   }
 
   function loadPreviewStamp(stamp) {
@@ -552,8 +576,16 @@
     }
   }
 
-  function updatePager(pageIndex) {
+  function updatePager(pageIndex, pending) {
     previewPager.hidden = false;
+
+    if (pending) {
+      prevPageBtn.disabled = true;
+      nextPageBtn.disabled = true;
+      pageIndicator.textContent = rangeInput.value.trim() ? '页码无效' : '等待页码';
+      return;
+    }
+
     prevPageBtn.disabled = previewPosition <= 0;
     nextPageBtn.disabled = previewPosition >= previewIndexes.length - 1;
 
@@ -594,7 +626,7 @@
     var pageIndex = previewIndexes[previewPosition];
     var sourceKey = pdfBytes.byteLength + ':' + pageIndex;
     var token = ++previewToken;
-    updatePager(pageIndex);
+    updatePager(pageIndex, render.pending);
 
     if (previewSourceKey !== sourceKey) {
       setPreviewMode('loading');
@@ -608,29 +640,38 @@
       var previewOptions = Object.assign({}, render.options, {
         fontSize: render.options.fontSize * pageScale
       });
-      var stamp = makeStamp(render.text, previewOptions);
-      var image = await loadPreviewStamp(stamp);
-      if (token !== previewToken) return;
 
       previewCanvas.width = previewSourceCanvas.width;
       previewCanvas.height = previewSourceCanvas.height;
       var context = previewCanvas.getContext('2d');
       context.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
       context.drawImage(previewSourceCanvas, 0, 0);
-      drawPreviewStamp(
-        image,
-        stamp,
-        previewOptions,
-        previewSourceSize.width,
-        previewSourceSize.height
-      );
+
+      if (!render.pending) {
+        var stamp = makeStamp(render.text, previewOptions);
+        var image = await loadPreviewStamp(stamp);
+        if (token !== previewToken) return;
+        drawPreviewStamp(
+          image,
+          stamp,
+          previewOptions,
+          previewSourceSize.width,
+          previewSourceSize.height
+        );
+      }
       previewCanvas.parentElement.scrollTop = 0;
 
-      if (modeAll.checked) {
-        previewTip.textContent = '全部页面 · 第 ' + (pageIndex + 1) + ' 页';
+      if (render.pending) {
+        previewTip.textContent = render.message;
+        previewTip.style.color = '#c93535';
       } else {
-        previewTip.textContent = '所选范围 ' + (previewPosition + 1) + '/' +
-          previewIndexes.length + ' · 原第 ' + (pageIndex + 1) + ' 页';
+        previewTip.style.color = '';
+        if (modeAll.checked) {
+          previewTip.textContent = '全部页面 · 第 ' + (pageIndex + 1) + ' 页';
+        } else {
+          previewTip.textContent = '所选范围 ' + (previewPosition + 1) + '/' +
+            previewIndexes.length + ' · 原第 ' + (pageIndex + 1) + ' 页';
+        }
       }
       setPreviewMode('canvas');
     } catch (error) {

@@ -84,16 +84,22 @@
   var busy = false;
 
   function getHomeUrl() {
-    try {
-      var saved = sessionStorage.getItem('afeng_home_url');
-      if (saved) return saved;
-    } catch (e) {}
-
     var appMatch = location.pathname.match(/(app_[a-z0-9]+)/i);
     if (appMatch && /(^|\.)doubao\.link$/i.test(location.hostname)) {
-      return location.origin + '/app/' + appMatch[1] + '/';
+      return location.origin + '/app/' + appMatch[1] + '/#/';
     }
-    return new URL('../index.html#/', document.baseURI).href;
+
+    try {
+      var saved = sessionStorage.getItem('afeng_home_url');
+      if (saved) {
+        var savedUrl = new URL(saved, location.href);
+        if (savedUrl.origin === location.origin && /#\/?$/.test(savedUrl.hash)) {
+          return savedUrl.href;
+        }
+      }
+    } catch (e) {}
+
+    return new URL('../index.html#/', new URL('./', location.href)).href;
   }
 
   var homeUrl = getHomeUrl();

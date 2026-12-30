@@ -121,7 +121,7 @@
       return `
         <div class="tool-page${isIdPhoto ? ' result-idphoto' : ''}${isSignature ? ' result-signature' : ''}${isUpscale ? ' result-upscale' : ''}">
           <div class="tool-nav">
-            <span class="tool-back" data-action="home">‹</span>
+            <span class="tool-back" data-action="home"><img src='data:image/png;base64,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' alt=''/></span>
             <h1 class="card-title">${result.title || '处理结果'}</h1>
           </div>
           <div class="panel">
@@ -138,56 +138,84 @@
 
     // ---------- 证件照专用：残留底色净化（吸管取色 + 柔边净化笔）----------
     renderIdPhoto(result) {
+      const bgHex = result.bgHex || '#E63946'
       return `
         <div class="tool-page result-idphoto">
-          <div class="tool-nav">
-            <span class="tool-back" data-action="home">‹</span>
-            <h1 class="card-title">证件照换底</h1>
-          </div>
-          <div class="panel">
-            <div class="seal-edit idp-edit">
-              <div class="seal-stage">
-                <div class="seal-cwrap">
-                  <canvas data-idp-canvas></canvas>
-                </div>
-                <div class="seal-loading" data-idp-loading>载入中...</div>
+          <header class="idp-topbar">
+            <button class="idp-back" data-action="home" type="button" aria-label="返回首页">
+              <img src="assets/idphoto-back.png?v=20261230" alt="" />
+            </button>
+            <h1>证件照换底</h1>
+          </header>
+
+          <main class="idp-editor">
+            <section class="idp-preview" aria-label="证件照预览">
+              <div class="seal-cwrap">
+                <canvas data-idp-canvas></canvas>
               </div>
-              <div class="seal-toolbar">
-                <div class="option-row">
-                  <button class="opt active" data-idp-tool="brush" type="button">🖌 净化涂抹</button>
-                  <button class="opt" data-idp-tool="pick" type="button">💧 吸管取色</button>
-                </div>
-                <div class="seal-slider">
-                  <div class="seal-slider-head"><span>笔刷大小（柔边）</span><b data-idp-sizeval>36 px</b></div>
-                  <input type="range" min="8" max="120" step="1" value="36" data-idp-size />
-                </div>
-                <div class="seal-slider">
-                  <div class="seal-slider-head"><span>颜色容差（调到 0 只清除与取样完全一致的颜色）</span><b data-idp-tolval>38</b></div>
-                  <input type="range" min="0" max="120" step="1" value="38" data-idp-tol />
-                </div>
-                <div class="idp-target">
-                  <div class="seal-slider-head"><span>替换颜色</span><b data-idp-targetval>${result.bgHex || '#E63946'}</b></div>
-                  <div class="option-row">
-                    <label class="opt idp-color-opt active">自定义
-                      <input type="color" data-idp-target value="${result.bgHex || '#E63946'}" />
-                    </label>
+              <div class="seal-loading" data-idp-loading>载入中...</div>
+            </section>
+
+            <aside class="idp-controls">
+              <div class="idp-field">
+                <div class="idp-field-head">
+                  <div class="idp-label">
+                    <span class="idp-label-main">笔刷大小：</span><span class="idp-label-sub">(柔边)</span>
                   </div>
+                  <output data-idp-sizeval>36px</output>
                 </div>
-                <div class="seal-toolrow2">
-                  <button class="btn btn-gray" data-idp-undo type="button">撤销</button>
-                  <label class="seal-swatch idp-pick-swatch" data-idp-swatch style="background:#ff6a00" title="点击自定义残留颜色">
-                    <input type="color" data-idp-pick-color value="#ff6a00" aria-label="自定义残留颜色" />
+                <input class="idp-range" type="range" min="8" max="120" step="1" value="36" data-idp-size />
+              </div>
+
+              <div class="idp-field">
+                <div class="idp-field-head">
+                  <div class="idp-label">
+                    <span class="idp-label-main">颜色容差：</span><span class="idp-label-sub">(调到 0 只清除与取样完全一致的颜色）</span>
+                  </div>
+                  <output data-idp-tolval>38</output>
+                </div>
+                <input class="idp-range" type="range" min="0" max="120" step="1" value="38" data-idp-tol />
+              </div>
+
+              <div class="idp-replace">
+                <div class="idp-label-main">替换颜色：</div>
+                <div class="idp-color-row">
+                  <div class="idp-color-square idp-source-box" data-idp-swatch style="background:#FC5A5A" title="点击吸管后，再点照片吸取颜色">
+                    <input class="idp-source-color" type="color" data-idp-pick-color value="#FC5A5A" aria-label="残留颜色" tabindex="-1" aria-hidden="true" />
+                    <button class="idp-source-pick" data-idp-tool="pick" type="button" aria-label="吸管取色">
+                      <img src="assets/idphoto-pick.svg?v=20261230-pick-fix" alt="" />
+                    </button>
+                  </div>
+
+                  <div class="idp-replace-arrow" aria-hidden="true">
+                    <span>替换</span>
+                    <svg viewBox="0 0 54 19" fill="none">
+                      <path d="M1 7.2h50.5M40.5 1.5 52 7.2 40.5 12.9" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="M1 17h52" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+
+                  <label class="idp-color-square idp-target-box" title="替换成的目的颜色">
+                    <input type="color" data-idp-target value="${bgHex}" aria-label="替换目的颜色" />
                   </label>
-                  <span class="seal-hex" data-idp-hex>先点吸管吸取残留色</span>
                 </div>
-                <p class="tip-line" style="margin-top:10px">先用「💧 吸管取色」点一下没抠干净的旧底色，选好替换颜色后再用「🖌 净化涂抹」涂残留边缘；接近取样色的像素会补成替换色，发丝深处的蓝/红溢色会自动中和，不会把头发整片覆盖。</p>
+                <p class="idp-hint" data-idp-hex>先用吸管吸取需要净化的颜色，再替换成目的颜色，最后在需要净化颜色的地方进行涂抹！</p>
               </div>
-              <div class="result-actions">
-                <button class="btn" data-action="download" type="button">保存</button>
+
+              <button class="idp-download" data-action="download" type="button">下载证件照</button>
+
+              <div class="idp-undo-row">
+                <button class="idp-undo" data-idp-undo type="button">
+                  <img src="assets/idphoto-undo.png?v=20261230" alt="" />
+                  <span>撤销操作</span>
+                </button>
               </div>
+
               <div class="save-error" id="saveError"></div>
-            </div>
-          </div>
+              <button type="button" data-idp-tool="brush" hidden>净化涂抹</button>
+              <output data-idp-targetval hidden>${bgHex}</output>
+            </aside>
+          </main>
         </div>`
     },
 
@@ -197,7 +225,7 @@
       return `
         <div class="tool-page">
           <div class="tool-nav">
-            <span class="tool-back" data-action="home">‹</span>
+            <span class="tool-back" data-action="home"><img src='data:image/png;base64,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' alt=''/></span>
             <h1 class="card-title">${result.title || '公章提取'}</h1>
           </div>
           <div class="panel">
@@ -566,11 +594,6 @@
         })
       }
 
-      const pushUndo = () => {
-        if (!st.frame) return
-        st.undo.push(new ImageData(new Uint8ClampedArray(st.frame.data), st.w, st.h))
-        if (st.undo.length > 8) st.undo.shift()
-      }
       const markDirty = (x, y, rad) => {
         const x0 = Math.max(0, Math.floor(x - rad)), y0 = Math.max(0, Math.floor(y - rad))
         const x1 = Math.min(st.w, Math.ceil(x + rad)), y1 = Math.min(st.h, Math.ceil(y + rad))
@@ -674,10 +697,11 @@
         b.addEventListener('click', () => {
           st.tool = b.dataset.idpTool
           c.querySelectorAll('[data-idp-tool]').forEach((x) => x.classList.toggle('active', x === b))
-          cv.style.cursor = st.tool === 'pick' ? 'copy' : 'none'
+          cv.style.cursor = st.tool === 'pick' ? 'crosshair' : 'none'
           if (st.tool === 'pick') {
             destroyLoupe()
             brushCursor.hide()
+            if (hexEl) hexEl.textContent = '请点击左侧照片上要吸取的残留颜色'
           } else {
             destroyLoupe()
             brushCursor.preview()
@@ -697,7 +721,7 @@
       updateRangeFill(tolEl)
       sizeEl.addEventListener('input', () => {
         st.size = Number(sizeEl.value)
-        sizeVal.textContent = st.size + ' px'
+        sizeVal.textContent = st.size + 'px'
         brushCursor.preview()
         updateRangeFill(sizeEl)
       })
@@ -707,10 +731,15 @@
         updateRangeFill(tolEl)
       })
       c.querySelector('[data-idp-undo]').addEventListener('click', () => {
-        const prev = st.undo.pop()
-        if (!prev) return
-        st.frame = prev
-        ctx.putImageData(prev, 0, 0)
+        if (!st.w || !img.complete || !img.naturalWidth) return
+        st.drawing = false
+        st.last = null
+        st.dirty = null
+        st.undo.length = 0
+        ctx.clearRect(0, 0, st.w, st.h)
+        ctx.drawImage(img, 0, 0)
+        st.frame = ctx.getImageData(0, 0, st.w, st.h)
+        global.App.toast('已恢复初始状态')
       })
 
       cv.addEventListener('pointerdown', (e) => {
@@ -720,7 +749,6 @@
         const p = toImg(e)
         if (st.tool === 'pick') { pick(p); return }
         if (!st.picked) { global.App.toast('请先用吸管吸取要净化的残留颜色'); return }
-        pushUndo()
         st.drawing = true
         st.last = p
         stamp(p.x, p.y)

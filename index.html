@@ -406,16 +406,16 @@
       if(!key){ toast('「'+card.dataset.name+'」即将上线'); return; }
       if(key==='sealpage'){
         try{ sessionStorage.setItem('afeng_home_url', location.href.split('#')[0] + '#/'); }catch(e){}
-        window.location.href = 'vendor/seal.html?v=20261228-back-title-row';
+        window.location.href = 'vendor/seal.html?v=20261230-home-fix';
         return;
       }
       if(key==='pdfedit'){
         try{ sessionStorage.setItem('afeng_home_url', location.href.split('#')[0] + '#/'); }catch(e){}
-        window.location.href = 'vendor/pdftextedit.html?v=20261229-empty-gap';
+        window.location.href = 'vendor/pdftextedit.html?v=20261230-home-fix';
         return;
       }
       if(key==='pdfwm'){
-        window.location.href = 'vendor/pdfwatermark.html?v=20261228-page-font-scale';
+        window.location.href = 'vendor/pdfwatermark.html?v=20261230-range-preview';
         return;
       }
       if(key==='docparse'){
@@ -428,14 +428,14 @@
 })();
 </script>
 
-<link rel="stylesheet" href="vendor/tool.css?v=20261228-idphoto-slider-save" id="toolCss" disabled>
+<link rel="stylesheet" href="vendor/tool.css?v=20261230-exact-icon" id="toolCss" disabled>
 <script>window.CONFIG={apiBase:'',parseApiBase:''};</script>
 <script src="vendor/api.js?v=20261223-parse-images"></script>
 <script src="vendor/canvas.js?v=20261223-ai-sharpen"></script>
-<script src="vendor/tool.js?v=20261223-parse-images"></script>
-<script src="vendor/result.js?v=20261228-idphoto-slider-save"></script>
-<script src="vendor/textedit.js"></script>
-<script src="vendor/docparse.js?v=20261228-image-merge-preview"></script>
+<script src="vendor/tool.js?v=20261230-exact-icon"></script>
+<script src="vendor/result.js?v=20261230-exact-icon"></script>
+<script src="vendor/textedit.js?v=20261230-exact-icon"></script>
+<script src="vendor/docparse.js?v=20261230-home-fix"></script>
 <script src="vendor/hyalite.js"></script>
 <script src="vendor/bee-eyes.js"></script>
 <script>
@@ -479,7 +479,7 @@
     var docMode=new URLSearchParams(query).get('mode')||'';
     if(r==='seal' || r==='sealpage'){
       try{ sessionStorage.setItem('afeng_home_url', location.href.split('#')[0] + '#/'); }catch(e){}
-      window.location.replace('vendor/seal.html?v=20261228-back-title-row');
+      window.location.replace('vendor/seal.html?v=20261230-home-fix');
       return;
     }
     if(r==='docparse'){
@@ -500,11 +500,11 @@
     }
     if(r==='pdfedit'){
       try{ sessionStorage.setItem('afeng_home_url', location.href.split('#')[0] + '#/'); }catch(e){}
-      window.location.replace('vendor/pdftextedit.html?v=20261229-empty-gap');
+      window.location.replace('vendor/pdftextedit.html?v=20261230-home-fix');
       return;
     }
     if(r==='pdfwm'){
-      window.location.replace('vendor/pdfwatermark.html?v=20261228-page-font-scale');
+      window.location.replace('vendor/pdfwatermark.html?v=20261230-range-preview');
       return;
     }
     if(window.Views && window.Views[r]){
