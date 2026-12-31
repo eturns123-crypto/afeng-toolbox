@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>公章提取 · 阿锋工具箱</title>
+<title>图像提取 · 阿锋工具箱</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
 <style>
   :root{
@@ -145,6 +145,148 @@
     h1{font-size:19px}
   }
 .tool-back,.back,.back-link{background:transparent!important;border-radius:0!important;box-shadow:none!important;}.tool-back img,.back img,.back-link img{display:block;width:42px;height:42px;object-fit:contain;pointer-events:none;}</style>
+<style>
+  /* 20261231 图像提取页视觉重构：仅调整布局与外观，元素 ID、事件和算法保持不变 */
+  :root{
+    --seal-orange:#ed7700;
+    --seal-orange-light:#ff8a1c;
+    --seal-soft:#ffe0c2;
+    --seal-soft-border:#ffb46b;
+    --seal-track:#ffe0c2;
+    --seal-ink:#1a1a1a;
+    --seal-muted:#777;
+    --seal-line:#e6e6e6;
+  }
+  body{padding:26px 0 44px;background:#fffaf5;}
+  .topbar{display:none;}
+  .wrap{width:min(1000px,calc(100% - 48px));}
+  header{display:block;margin-bottom:28px;}
+  .title-line{gap:14px;}
+  .title-line .back img{width:42px;height:42px;}
+  h1{font-size:34px;line-height:1.1;font-weight:900;letter-spacing:0;color:var(--seal-ink);}
+  h1 em{display:none;}
+  header > div > .sub{margin:0;}
+  header > div:first-child{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .sub{font-size:13px;color:#8a8f99;}
+  .tags,.card-h,footer,.hint-foot,.stats{display:none!important;}
+
+  .seal-grid{display:grid;grid-template-columns:minmax(0,488px) minmax(0,1fr);column-gap:42px;align-items:start;}
+  .seal-left,.seal-right{min-width:0;}
+
+  .drop{
+    min-height:104px;padding:18px 22px;border:2px dashed #f7943d;border-radius:12px;
+    background:#fffaf5;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;overflow:hidden;
+  }
+  .drop:hover,.drop.on{border-color:var(--seal-orange);background:#fff3e8;}
+  .drop b{font-size:16px;line-height:1.45;color:#202020;margin-bottom:3px;}
+  .drop > span{font-size:12.5px;color:#9aa0a6;}
+  .drop .thumbs{width:100%;margin-top:6px;pointer-events:none;}
+  .drop .thumbs img{max-height:74px;border-radius:8px;}
+  .drop.compact{padding:10px 16px;}
+  .drop-clear{
+    position:absolute;right:10px;top:10px;z-index:3;display:none;align-items:center;justify-content:center;
+    height:26px;padding:0 11px;border:0;border-radius:999px;background:rgba(255,243,232,.96);
+    color:var(--seal-orange);font-size:12px;font-weight:700;cursor:pointer;box-shadow:none;
+  }
+  .drop.compact .drop-clear{display:inline-flex;}
+  .drop input[type=file]{z-index:1;}
+
+  .result-card{position:relative;margin-top:18px;}
+  .result-canvas{
+    min-height:430px;padding:16px;border:1px solid var(--seal-line);border-radius:12px;
+    background-color:#fff;background-image:linear-gradient(45deg,#f0f0f0 25%,transparent 25%,transparent 75%,#f0f0f0 75%),
+      linear-gradient(45deg,#f0f0f0 25%,transparent 25%,transparent 75%,#f0f0f0 75%);
+    background-size:16px 16px;background-position:0 0,8px 8px;
+  }
+  .result-canvas img{max-height:430px;}
+  .result-canvas .ph{color:var(--seal-orange);font-size:15px;font-weight:700;}
+  .candbar{padding:12px 2px 0;}
+  .busy{
+    position:absolute;inset:0;z-index:5;margin:0;padding:18px;border-radius:12px;
+    align-items:center;justify-content:center;background:rgba(255,250,245,.80);
+    color:#8a5a2b;font-weight:600;
+  }
+
+  .control-block{margin-bottom:24px;}
+  .field-title{
+    display:flex;align-items:baseline;flex-wrap:wrap;gap:7px;margin:0 0 15px;
+    color:var(--seal-ink);font-size:22px;line-height:1.25;font-weight:900;
+  }
+  .field-title small{font-size:14px;font-weight:500;color:#555b66;}
+  .range-num{margin-left:auto;font-family:var(--mono);font-size:14px;font-weight:500;color:#555b66;}
+  .color-row{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;}
+  .color-picker{
+    position:relative;width:52px;height:52px;flex:0 0 auto;border:2px solid #111;border-radius:12px;
+    overflow:hidden;background:#ff5a5f;cursor:pointer;
+  }
+  .color-picker input[type=color]{
+    position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:10px;
+    background:transparent;cursor:pointer;
+  }
+  .color-picker input[type=color]::-webkit-color-swatch-wrapper{padding:0;}
+  .color-picker input[type=color]::-webkit-color-swatch{border:0;border-radius:9px;}
+  .color-picker input[type=color]::-moz-color-swatch{border:0;border-radius:9px;}
+  .color-picker svg{
+    position:absolute;left:50%;top:50%;width:27px;height:27px;transform:translate(-50%,-50%);
+    pointer-events:none;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;
+    filter:drop-shadow(0 1px 1px rgba(120,0,0,.18));
+  }
+  .hex{font-family:var(--mono);font-size:18px;font-weight:800;color:#222;text-transform:uppercase;}
+  .recommend-label{margin-left:8px;font-size:15px;font-weight:600;color:#333;white-space:nowrap;}
+  .swatches{gap:8px;flex-wrap:nowrap;}
+  .sw{width:24px;height:24px;border:0;border-radius:50%;flex:0 0 auto;}
+  .sw[data-on="1"]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--seal-orange);}
+
+  .tolerance-block input[type=range]{display:block;width:100%;height:24px;}
+  .tolerance-block input[type=range]::-webkit-slider-runnable-track{
+    height:6px;border-radius:999px;
+    background:linear-gradient(90deg,var(--seal-orange-light) 0 var(--p,20%),var(--seal-track) var(--p,20%) 100%);
+  }
+  .tolerance-block input[type=range]::-webkit-slider-thumb{
+    width:14px;height:14px;margin-top:-4px;border:0;border-radius:50%;background:var(--seal-orange-light);
+    box-shadow:none;
+  }
+  .tolerance-block input[type=range]::-moz-range-track{height:6px;border:0;background:var(--seal-track);}
+  .tolerance-block input[type=range]::-moz-range-progress{height:6px;background:var(--seal-orange-light);}
+  .tolerance-block input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;background:var(--seal-orange-light);box-shadow:none;}
+
+  .run-row{display:flex;align-items:center;gap:12px;margin:24px 0 28px;min-height:44px;}
+  .btn-run{
+    height:44px;padding:0 18px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--seal-soft-border);
+    border-radius:9px;background:var(--seal-soft);color:#e8740c;font-size:15px;font-weight:800;
+    box-shadow:none;cursor:pointer;
+  }
+  .btn-run svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .btn-run:hover:not(:disabled){background:#ffd6ad;border-color:#f6a34d;transform:none;}
+  .btn-run:disabled{opacity:1;cursor:not-allowed;}
+  .btn-download{
+    width:100%;height:64px;padding:0 24px;border:0;border-radius:12px;background:var(--seal-orange);
+    color:#fff;font-size:22px;font-weight:800;letter-spacing:.08em;box-shadow:none;cursor:pointer;
+  }
+  .btn-download:hover:not(:disabled){background:#d96a00;transform:none;box-shadow:none;}
+  .btn-download:disabled{opacity:.55;box-shadow:none;cursor:not-allowed;}
+  .dl-sel{min-height:18px;margin-top:10px;font-size:12px;color:var(--seal-muted);text-align:center;}
+  .sr-only{
+    position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+
+  @media (max-width:900px){
+    .wrap{width:min(100% - 28px,1000px);}
+    .seal-grid{grid-template-columns:1fr;gap:24px;}
+    .result-canvas{min-height:320px;}
+    .result-canvas img{max-height:360px;}
+    .run-row{margin:24px 0;}
+    .field-title{font-size:19px;}
+    .field-title small{font-size:13px;}
+    .color-row{flex-wrap:wrap;}
+    .recommend-label{margin-left:4px;}
+    .swatches{flex-wrap:wrap;}
+    .btn-download{height:54px;font-size:18px;}
+    h1{font-size:27px;}
+  }
+</style>
 </head>
 <body>
 <div class="topbar">
@@ -155,77 +297,85 @@
     <div>
       <div class="title-line">
         <a class="back" id="backHome" href="../index.html#/" aria-label="返回工具箱" title="返回工具箱"><img src='data:image/png;base64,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' alt=''/></a>
-        <h1>印章提取 <em>· 容差可调</em></h1>
+        <h1>图像提取</h1>
       </div>
       <div class="sub">HSV 取色 → 圆形检测遮罩裁切，全程本地浏览器处理，图片不上传</div>
     </div>
-    <div class="tags">
-      <span class="tag hot">容差 ±<span id="tagTol">10</span></span>
-      <span class="tag">圆形检测</span>
-      <span class="tag">4×4cm · 300dpi</span>
-    </div>
+
   </header>
 
-  <section class="card">
-    <div class="card-h"><b>01 / 源图与参数</b><span id="srcInfo">未选择图片</span></div>
-    <div class="card-b">
+  <main class="seal-grid">
+    <section class="seal-left">
       <div class="drop" id="drop">
         <b>拖入图片，或点击选择</b>
-        <span>支持 PNG / JPG，建议正面拍摄的盖章页</span>
+        <span>支持 PNG/JPG，建议正面拍摄的盖章页</span>
         <div class="thumbs" id="thumb" hidden><img id="thumbImg" alt=""></div>
+        <button class="drop-clear" id="clear" type="button">清空</button>
         <input type="file" id="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer">
       </div>
 
-      <div class="ctrls">
-        <div class="lbl">目标颜色</div>
+      <div class="result-card">
+        <div class="busy" id="busy"><i class="spin"></i><span id="busyTxt">处理中…</span></div>
+        <div class="pane-b result-canvas" id="panePick"><span class="ph">提取后显示</span></div>
+        <div class="candbar" id="candBar" hidden></div>
+      </div>
+    </section>
+
+    <aside class="seal-right">
+      <div class="control-block">
+        <div class="field-title">目标颜色：</div>
         <div class="color-row">
-          <input type="color" id="color" value="#ff0000">
+          <label class="color-picker">
+            <input type="color" id="color" value="#ff0000" aria-label="选择目标颜色">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15.2 4.8l4 4M4 20l1.1-4.1L16.4 4.6a2.1 2.1 0 0 1 3 3L8.1 18.9 4 20z"/>
+            </svg>
+          </label>
           <span class="hex" id="hex">#FF0000</span>
+          <span class="recommend-label">推荐颜色：</span>
           <div class="swatches" id="swatches"></div>
         </div>
+      </div>
 
-        <div class="lbl">容差 <span style="color:var(--ink3)">（色相 ±）</span></div>
-        <div class="range-row">
-          <input type="range" id="tol" min="0" max="60" step="1" value="10">
-          <span class="val" id="tolVal">±10</span>
+      <div class="control-block tolerance-block">
+        <div class="field-title">
+          <span>颜色容差：</span>
+          <small>（调到 0 只清除与取样完全一致的颜色）</small>
+          <span class="val range-num" id="tolVal">10</span>
         </div>
+        <input type="range" id="tol" min="0" max="60" step="1" value="10">
+        <span id="tagTol" hidden>10</span>
       </div>
 
-      <div class="btns">
-        <button class="primary" id="run" disabled>重新提取</button>
-        <button id="clear">清空</button>
+      <div class="run-row">
+        <button class="btn-run" id="run" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4"/>
+            <path d="M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"/>
+          </svg>
+          重新提取
+        </button>
       </div>
-    </div>
-  </section>
 
-  <section class="card">
-    <div class="card-h"><b>02 / 提取结果</b><span id="resInfo">—</span></div>
-    <div class="busy" id="busy"><i class="spin"></i><span id="busyTxt">处理中…</span></div>
-    <div class="card-b" style="padding:0">
-      <div class="panes" style="padding:14px">
-        <div class="pane">
-          <div class="pane-h"><span>圆裁切预览</span></div>
-          <div class="pane-b" id="panePick"><span class="ph">提取后显示</span></div>
+      <button class="btn-download" id="dlOne" type="button" disabled>下载PNG</button>
+      <div class="dl-sel" id="dlSel"></div>
+
+      <div class="sr-only" aria-hidden="true">
+        <span id="srcInfo">未选择图片</span>
+        <span id="resInfo">—</span>
+        <div class="stats">
+          <span>匹配像素 <b id="stPix">0</b></span>
+          <span>占比 <b id="stPct">0%</b></span>
+          <span>检测到圆 <b id="stCirc">0</b></span>
+          <span>耗时 <b id="stMs">0</b> ms</span>
         </div>
+        <div class="hint">输出 472×472px 透明 PNG（4×4cm @300dpi，内嵌分辨率信息）。</div>
       </div>
-      <div class="candbar" id="candBar" hidden></div>
-      <div class="hint hint-foot">原方案把色相容差固定为 ±10；这里改成滑杆，容差越大抓到的杂色越多、越小越干净，图中偏暗或偏浅的章印可适当加大。输出 472×472px 透明 PNG（4×4cm @300dpi，内嵌分辨率信息）。</div>
-      <div class="dl-foot">
-        <button class="primary" id="dlOne" disabled>下载</button>
-        <span class="dl-sel" id="dlSel"></span>
-      </div>
-    </div>
-    <div class="stats">
-      <span>匹配像素 <b id="stPix">0</b></span>
-      <span>占比 <b id="stPct">0%</b></span>
-      <span>检测到圆 <b id="stCirc">0</b></span>
-      <span>耗时 <b id="stMs">0</b> ms</span>
-    </div>
-  </section>
+    </aside>
+  </main>
 
-  <footer>
-    取色用 OpenCV <code>inRange</code>（HSV，S/V 下限 50），高斯模糊后 <code>HoughCircles</code> 检测圆形印章并做圆形遮罩裁切；<br>
-    输出 472×472px 透明 PNG（4×4cm @300dpi），并在 PNG 内写入 300dpi 分辨率信息。
+  <footer hidden>
+    取色用 OpenCV inRange、HSV 检测、HoughCircles 圆形遮罩裁切；输出 472×472px 透明 PNG。
   </footer>
 </div>
 
@@ -609,7 +759,7 @@
 
   var rTimer = null;
   tolEl.oninput = function(){
-    tolVal.textContent = '±' + tolEl.value;
+    tolVal.textContent = tolEl.value;
     tagTol.textContent = tolEl.value;
     tolEl.style.setProperty('--p', (tolEl.value/60*100) + '%');
     if(!state.img) return;

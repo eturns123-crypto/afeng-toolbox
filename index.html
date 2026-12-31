@@ -274,7 +274,7 @@
       <div class="cards">
         <div class="card" data-name="公章提取" data-desc="输出 472×472 px · 4×4cm @300dpi">
           <img class="ic ic-seal" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JkFRbOtaJo6n7dx1dO1cP38Unrh" alt="">
-          <h4>公章提取</h4>
+          <h4>图像提取</h4>
           <p>输出 472×472 px · 4×4cm @300dpi</p>
         </div>
         <div class="card" data-name="手写签名提取" data-desc="签名一键抠取保存png">
@@ -406,7 +406,7 @@
       if(!key){ toast('「'+card.dataset.name+'」即将上线'); return; }
       if(key==='sealpage'){
         try{ sessionStorage.setItem('afeng_home_url', location.href.split('#')[0] + '#/'); }catch(e){}
-        window.location.href = 'vendor/seal.html?v=20261230-home-fix';
+        window.location.href = 'vendor/seal.html?v=20261231-slider-align';
         return;
       }
       if(key==='pdfedit'){
@@ -479,7 +479,7 @@
     var docMode=new URLSearchParams(query).get('mode')||'';
     if(r==='seal' || r==='sealpage'){
       try{ sessionStorage.setItem('afeng_home_url', location.href.split('#')[0] + '#/'); }catch(e){}
-      window.location.replace('vendor/seal.html?v=20261230-home-fix');
+      window.location.replace('vendor/seal.html?v=20261231-slider-align');
       return;
     }
     if(r==='docparse'){
